@@ -8,6 +8,8 @@ const topupRequestSchema = new mongoose.Schema({
   network: { type: String, default: null },
   proofText: { type: String, default: null },
   proofFileId: { type: String, default: null },
+  receiptDataUrl: { type: String, default: null },
+  receiptHash: { type: String, default: null },
   txid: {
     type: String,
     default: undefined,
@@ -55,5 +57,6 @@ topupRequestSchema.index(
 topupRequestSchema.index({ status: 1, createdAt: 1 });
 // Статистика по обработанным заявкам за период
 topupRequestSchema.index({ status: 1, processedAt: -1 });
+topupRequestSchema.index({ receiptHash: 1 });
 
 module.exports = mongoose.model('TopupRequest', topupRequestSchema);

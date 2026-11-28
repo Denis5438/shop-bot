@@ -180,6 +180,14 @@ export const paymentsApi = {
       method: 'POST',
       body: JSON.stringify({ network, amount, txid }),
     }),
+
+  getCardDetails: () => request('/payments/card/details'),
+
+  submitCardTopup: (payload) =>
+    request('/payments/card/submit', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 };
 
 // ─── Админ-панель (/api/v1/admin) ───────────────────────────────────
@@ -373,6 +381,9 @@ export const adminApi = {
       method: 'POST',
       body: JSON.stringify({ reason }),
     }),
+
+  getTopupReceiptUrl: (id) =>
+    `${API_BASE}/admin/topups/${encodeURIComponent(id)}/receipt`,
 
   getWithdrawals: (params = {}) =>
     request(`/admin/withdrawals${buildQuery(params)}`),

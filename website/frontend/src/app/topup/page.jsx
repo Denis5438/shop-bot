@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import {
   Copy,
@@ -11,11 +11,77 @@ import {
   QrCode,
   RefreshCw,
   ShieldAlert,
+  Upload,
+  Trash2,
 } from 'lucide-react';
 import { paymentsApi } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import BrandIcon from '../../components/BrandIcon';
+
+const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
+const MAX_COMPRESSED_BYTES = 580 * 1024; // <= 580KB
+
+function estimateDataUrlBytes(dataUrl) {
+  const commaIdx = dataUrl.indexOf(',');
+  if (commaIdx === -1) return dataUrl.length;
+  const b64 = dataUrl.slice(commaIdx + 1);
+  return Math.ceil((b64.length * 3) / 4);
+}
+
+async function compressImageToDataUrl(file) {
+  if (!file) throw new Error('Файл не выбран');
+  const mime = (file.type || '').toLowerCase();
+  if (!ALLOWED_IMAGE_TYPES.includes(mime)) {
+    throw new Error('Поддерживаются только PNG, JPEG или WEBP изображения');
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('Не удалось прочитать изображение'));
+      el.src = objectUrl;
+    });
+
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas не поддерживается');
+
+    const maxDims = [1400, 1080, 820, 640];
+    const qualities = [0.85, 0.72, 0.58, 0.45];
+
+    for (const maxDim of maxDims) {
+      const ratio = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+      const w = Math.max(1, Math.round(img.width * ratio));
+      const h = Math.max(1, Math.round(img.height * ratio));
+      canvas.width = w;
+      canvas.height = h;
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+
+      if (mime === 'image/png' && maxDim === 1400) {
+        const pngUrl = canvas.toDataURL('image/png');
+        if (estimateDataUrlBytes(pngUrl) <= MAX_COMPRESSED_BYTES) {
+          return pngUrl;
+        }
+      }
+
+      const targetMime = mime === 'image/webp' ? 'image/webp' : 'image/jpeg';
+      for (const q of qualities) {
+        const out = canvas.toDataURL(targetMime, q);
+        if (estimateDataUrlBytes(out) <= MAX_COMPRESSED_BYTES) {
+          return out;
+        }
+      }
+    }
+
+    throw new Error('Изображение слишком тяжёлое даже после сжатия (макс. 580KB)');
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
 
 export default function TopupPage() {
   const { user, refreshUser, isAuthenticated, isLoading: authLoading } = useAuth();
@@ -46,6 +112,20 @@ export default function TopupPage() {
   const [txidAmount, setTxidAmount] = useState('50');
   const [cryptoSubmitting, setCryptoSubmitting] = useState(false);
   const [cryptoResult, setCryptoResult] = useState(null);
+
+  // IDBank Card state
+  const [cardDetails, setCardDetails] = useState(null);
+  const [cardLoading, setCardLoading] = useState(false);
+  const [cardError, setCardError] = useState(null);
+  const [cardAttempted, setCardAttempted] = useState(false);
+  const [cardAmount, setCardAmount] = useState('25');
+  const [cardComment, setCardComment] = useState('');
+  const [cardReceipt, setCardReceipt] = useState(null);
+  const [cardReceiptName, setCardReceiptName] = useState('');
+  const [cardSubmitting, setCardSubmitting] = useState(false);
+  const [cardSuccess, setCardSuccess] = useState(false);
+  const [cardCompressing, setCardCompressing] = useState(false);
+  const cardFileInputRef = useRef(null);
 
   const [errorMessage, setErrorMessage] = useState(null);
   const invoicePollRef = useRef(null);
@@ -92,6 +172,7 @@ export default function TopupPage() {
 
   const hasBybit = methodMap.has('bybit_uid');
   const hasSbp = methodMap.has('platega_sbp');
+  const hasIdbank = methodMap.has('idbank_card');
 
   const availableCryptoNetworks = useMemo(() => {
     const list = [];
@@ -113,9 +194,10 @@ export default function TopupPage() {
     const list = [];
     if (hasBybit) list.push('bybit');
     if (hasSbp) list.push('sbp');
+    if (hasIdbank) list.push('idbank');
     if (hasCrypto) list.push('crypto');
     return list;
-  }, [hasBybit, hasSbp, hasCrypto]);
+  }, [hasBybit, hasSbp, hasIdbank, hasCrypto]);
 
   // Автоматически выбираем первый доступный канал и первую доступную крипто-сеть
   useEffect(() => {
@@ -312,6 +394,104 @@ export default function TopupPage() {
     }
   };
 
+  // 4. IDBank Card: Загрузка реквизитов и отправка чека
+  const loadCardDetails = useCallback(async () => {
+    if (!isAuthenticated) return;
+    try {
+      setCardLoading(true);
+      setCardError(null);
+      setCardAttempted(true);
+      const res = await paymentsApi.getCardDetails();
+      if (res.success) {
+        setCardDetails(res);
+        if (res.rateRub) setRubRate(Number(res.rateRub));
+      } else {
+        const msg = res.message || 'Не удалось загрузить реквизиты карты';
+        setCardError(msg);
+        toast.error(msg);
+      }
+    } catch (err) {
+      console.error('Ошибка загрузки реквизитов карты:', err);
+      const msg = err.message || 'Не удалось загрузить реквизиты карты';
+      setCardError(msg);
+      toast.error(msg);
+    } finally {
+      setCardLoading(false);
+    }
+  }, [isAuthenticated, toast]);
+
+  useEffect(() => {
+    if (activeChannel === 'idbank' && isAuthenticated && !cardDetails && !cardAttempted) {
+      loadCardDetails();
+    }
+  }, [activeChannel, isAuthenticated, cardDetails, cardAttempted, loadCardDetails]);
+
+  const handleReceiptPick = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    try {
+      setCardCompressing(true);
+      const compressed = await compressImageToDataUrl(file);
+      setCardReceipt(compressed);
+      setCardReceiptName(file.name);
+      toast.success('Чек прикреплён и сжат');
+    } catch (err) {
+      toast.error(err.message || 'Ошибка обработки фото чека');
+    } finally {
+      setCardCompressing(false);
+    }
+  };
+
+  const handleRemoveReceipt = () => {
+    setCardReceipt(null);
+    setCardReceiptName('');
+  };
+
+  const handleSubmitCard = async (e) => {
+    e.preventDefault();
+    setErrorMessage(null);
+
+    const amountNum = parseFloat(cardAmount);
+    const minVal = cardDetails?.minAmountUsdt || 1.0;
+    const maxVal = cardDetails?.maxAmountUsdt || 5000;
+
+    if (isNaN(amountNum) || amountNum < minVal || amountNum > maxVal) {
+      const msg = `Сумма пополнения должна быть от ${minVal} до ${maxVal} USDT`;
+      setErrorMessage(msg);
+      toast.error(msg);
+      return;
+    }
+
+    if (!cardReceipt) {
+      const msg = 'Пожалуйста, прикрепите фото или скриншот чека';
+      setErrorMessage(msg);
+      toast.error(msg);
+      return;
+    }
+
+    try {
+      setCardSubmitting(true);
+      const res = await paymentsApi.submitCardTopup({
+        amount: amountNum,
+        receiptDataUrl: cardReceipt,
+        comment: cardComment.trim() || undefined,
+      });
+
+      if (res.success) {
+        setCardSuccess(true);
+        toast.success('Заявка на пополнение принята на проверку!');
+      }
+    } catch (err) {
+      const msg = err.message || 'Ошибка отправки заявки';
+      setErrorMessage(msg);
+      toast.error(msg);
+    } finally {
+      setCardSubmitting(false);
+    }
+  };
+
   const copyText = (text, field) => {
     if (!text) return;
     navigator.clipboard.writeText(text);
@@ -351,7 +531,7 @@ export default function TopupPage() {
       ) : (
         <>
           {/* Вкладки только активных методов оплаты */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {hasBybit && (
               <button
                 type="button"
@@ -400,6 +580,32 @@ export default function TopupPage() {
                 <span className="font-bold text-sm text-white">QR-код СБП</span>
                 <span className="text-xs text-slate-400 mt-1">
                   Оплата в рублях по курсу 1 USDT = {rubRate.toFixed(2)} ₽.
+                </span>
+              </button>
+            )}
+
+            {hasIdbank && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveChannel('idbank');
+                  setErrorMessage(null);
+                }}
+                className={`flex flex-col p-4 rounded-2xl text-left border transition-all ${
+                  activeChannel === 'idbank'
+                    ? 'bg-brand/10 border-brand shadow-lg shadow-brand/10'
+                    : 'bg-dark-card border-dark-border hover:border-slate-600'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-2.5">
+                  <BrandIcon brandId="idbank" size={34} rounded="lg" />
+                  <span className="rounded-full bg-amber-500/15 text-amber-400 text-[10px] font-bold px-2 py-0.5 border border-amber-500/30">
+                    Ручная проверка
+                  </span>
+                </div>
+                <span className="font-bold text-sm text-white">Карта IDBank</span>
+                <span className="text-xs text-slate-400 mt-1">
+                  Перевод на карту. Зачисление после проверки чека.
                 </span>
               </button>
             )}
@@ -754,6 +960,262 @@ export default function TopupPage() {
                   </button>
                 </form>
               </div>
+            </div>
+          )}
+
+          {/* ─── 4. Карта IDBank ────────────────────────────────────────── */}
+          {activeChannel === 'idbank' && hasIdbank && (
+            <div className="rounded-3xl bg-dark-card border border-dark-border p-6 sm:p-8 space-y-6">
+              {cardSuccess ? (
+                <div className="rounded-2xl bg-emerald-500/10 border border-emerald-500/30 p-8 text-center space-y-4 max-w-lg mx-auto">
+                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
+                    <CheckCircle2 className="h-9 w-9" />
+                  </div>
+                  <h3 className="text-xl font-bold text-white">Заявка принята на проверку</h3>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    Администратор проверяет поступление средств по прикреплённому чеку. Обычно баланс зачисляется в течение 5–15 минут.
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                    <Link
+                      href="/"
+                      className="inline-flex h-11 items-center justify-center rounded-xl bg-brand px-6 text-xs font-bold text-white hover:bg-brand-hover shadow-lg shadow-brand/25 transition-all"
+                    >
+                      Вернуться в каталог
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCardSuccess(false);
+                        setCardReceipt(null);
+                        setCardReceiptName('');
+                        setCardComment('');
+                        setCardAmount('25');
+                        setCardError(null);
+                      }}
+                      className="inline-flex h-11 items-center justify-center rounded-xl bg-dark-surface border border-dark-border px-5 text-xs font-semibold text-slate-300 hover:text-white hover:border-slate-500 transition-all"
+                    >
+                      Создать ещё одну заявку
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-6 max-w-lg">
+                  <div className="flex items-start gap-3">
+                    <BrandIcon brandId="idbank" size={40} />
+                    <div>
+                      <h3 className="text-base font-bold text-white">Пополнение картой IDBank</h3>
+                      <p className="text-xs text-slate-400 mt-1">
+                        Переведите точную сумму в рублях на карту IDBank и загрузите чек оплаты для подтверждения.
+                      </p>
+                    </div>
+                  </div>
+
+                  {cardLoading ? (
+                    <div className="py-8 text-center text-slate-400 space-y-2">
+                      <RefreshCw className="h-6 w-6 animate-spin mx-auto text-brand" />
+                      <div className="text-xs">Загрузка реквизитов карты...</div>
+                    </div>
+                  ) : cardDetails ? (
+                    <div className="space-y-3">
+                      {/* Номер карты */}
+                      <div className="rounded-2xl bg-dark-surface p-4 border border-dark-border space-y-1">
+                        <span className="text-[11px] uppercase font-semibold text-slate-400">
+                          Номер карты IDBank:
+                        </span>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xl font-bold font-mono text-white select-all tracking-wider">
+                            {cardDetails.cardNumber}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => copyText(cardDetails.cardNumber, 'card')}
+                            className="flex items-center gap-1 rounded-lg bg-dark-card border border-dark-border px-3 py-1.5 text-xs text-slate-200 hover:text-white"
+                          >
+                            <Copy className="h-3.5 w-3.5" />
+                            <span>{bybitCopied === 'card' ? 'Скопировано!' : 'Копировать'}</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Получатель */}
+                      <div className="rounded-2xl bg-dark-surface p-4 border border-dark-border space-y-1">
+                        <span className="text-[11px] uppercase font-semibold text-slate-400">
+                          Получатель перевода:
+                        </span>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-bold font-mono text-slate-200 select-all">
+                            {cardDetails.cardHolder}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => copyText(cardDetails.cardHolder, 'holder')}
+                            className="flex items-center gap-1 rounded-lg bg-dark-card border border-dark-border px-3 py-1.5 text-xs text-slate-200 hover:text-white"
+                          >
+                            <Copy className="h-3.5 w-3.5" />
+                            <span>{bybitCopied === 'holder' ? 'Скопировано!' : 'Копировать'}</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Курс конвертации */}
+                      <div className="flex items-center justify-between rounded-xl bg-dark-surface/60 border border-dark-border px-3.5 py-2 text-xs">
+                        <span className="text-slate-400">Курс пересчёта:</span>
+                        <span className="font-mono font-bold text-amber-300">
+                          1 USDT ≈ {Number(cardDetails.rateRub || rubRate).toFixed(2)} ₽
+                        </span>
+                      </div>
+                    </div>
+                  ) : cardError ? (
+                    <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-4 text-xs text-amber-300 space-y-3">
+                      <div className="flex items-center gap-2">
+                        <AlertCircle className="h-4 w-4 shrink-0 text-amber-400" />
+                        <span>{cardError}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={loadCardDetails}
+                        disabled={cardLoading}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500/20 border border-amber-500/40 px-3 py-1.5 font-bold text-amber-200 hover:bg-amber-500/30 transition-all disabled:opacity-50"
+                      >
+                        <RefreshCw className={`h-3.5 w-3.5 ${cardLoading ? 'animate-spin' : ''}`} />
+                        <span>Повторить загрузку реквизитов</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3.5 text-xs text-amber-300">
+                      Реквизиты карты временно недоступны. Пожалуйста, обратитесь в поддержку.
+                    </div>
+                  )}
+
+                  {cardDetails && (
+                    <form onSubmit={handleSubmitCard} className="space-y-4 pt-1">
+                      {/* Сумма */}
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-300 mb-2">
+                          Сумма пополнения (USDT):
+                        </label>
+                        <div className="flex flex-wrap gap-2 mb-2.5">
+                          {['10', '25', '50', '100'].map((val) => (
+                            <button
+                              key={val}
+                              type="button"
+                              onClick={() => setCardAmount(val)}
+                              className={`rounded-xl px-3.5 py-1.5 text-xs font-mono font-bold transition-all ${
+                                cardAmount === val
+                                  ? 'bg-brand text-white shadow-md shadow-brand/20'
+                                  : 'bg-dark-surface border border-dark-border text-slate-300 hover:text-white'
+                              }`}
+                            >
+                              {val} USDT
+                            </button>
+                          ))}
+                        </div>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min={cardDetails.minAmountUsdt || 1}
+                          max={cardDetails.maxAmountUsdt || 5000}
+                          value={cardAmount}
+                          onChange={(e) => setCardAmount(e.target.value)}
+                          placeholder="Сумма в USDT"
+                          className="w-full rounded-xl bg-dark-input border border-dark-border px-4 py-3 text-sm font-mono text-white placeholder-slate-500 focus:border-brand focus:outline-none"
+                        />
+                        <div className="mt-2 text-xs text-emerald-400 font-mono tabular-nums">
+                          К оплате в рублях: ≈ {Math.round((parseFloat(cardAmount) || 0) * (cardDetails.rateRub || rubRate)).toLocaleString('ru-RU')} ₽
+                        </div>
+                      </div>
+
+                      {/* Комментарий */}
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-300 mb-1">
+                          Комментарий (опционально):
+                        </label>
+                        <input
+                          type="text"
+                          maxLength={300}
+                          value={cardComment}
+                          onChange={(e) => setCardComment(e.target.value)}
+                          placeholder="Номер заказа, ваш ник или комментарий (необязательно)"
+                          className="w-full rounded-xl bg-dark-input border border-dark-border px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:border-brand focus:outline-none"
+                        />
+                      </div>
+
+                      {/* Загрузка чека */}
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                          Скриншот или фото чека (обязательно):
+                        </label>
+                        <input
+                          ref={cardFileInputRef}
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="hidden"
+                          onChange={handleReceiptPick}
+                        />
+
+                        {cardReceipt ? (
+                          <div className="rounded-2xl bg-dark-surface border border-dark-border p-3 space-y-2">
+                            <div className="relative max-h-48 overflow-hidden rounded-xl border border-dark-border/80 bg-black/40 flex items-center justify-center">
+                              <img
+                                src={cardReceipt}
+                                alt="Чек"
+                                className="max-h-48 w-auto object-contain"
+                              />
+                            </div>
+                            <div className="flex items-center justify-between text-xs text-slate-300 pt-1">
+                              <span className="truncate max-w-[240px] text-[11px] text-slate-400">
+                                {cardReceiptName || 'Чек прикреплён'}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={handleRemoveReceipt}
+                                className="inline-flex items-center gap-1 text-[11px] text-rose-400 hover:text-rose-300"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                                <span>Удалить</span>
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={cardCompressing}
+                            onClick={() => cardFileInputRef.current?.click()}
+                            className="flex flex-col items-center justify-center gap-2 w-full rounded-2xl border-2 border-dashed border-dark-border hover:border-brand/60 bg-dark-surface/40 p-5 text-center transition-all cursor-pointer disabled:opacity-50"
+                          >
+                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/15 text-brand">
+                              {cardCompressing ? (
+                                <RefreshCw className="h-5 w-5 animate-spin" />
+                              ) : (
+                                <Upload className="h-5 w-5" />
+                              )}
+                            </div>
+                            <div className="text-xs font-semibold text-white">
+                              {cardCompressing ? 'Сжатие изображения...' : 'Нажмите, чтобы загрузить чек'}
+                            </div>
+                            <div className="text-[10px] text-slate-400">
+                              PNG, JPEG или WEBP (авто-сжатие до 580 КБ)
+                            </div>
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Кнопка отправки */}
+                      <button
+                        type="submit"
+                        disabled={cardSubmitting || cardCompressing || !cardReceipt || !cardDetails}
+                        className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand font-bold text-xs text-white shadow-lg shadow-brand/25 hover:bg-brand-hover transition-all disabled:opacity-50"
+                      >
+                        {cardSubmitting && <RefreshCw className="h-4 w-4 animate-spin" />}
+                        <span>
+                          {cardSubmitting ? 'Отправка заявки...' : 'Я оплатил, отправить чек на проверку'}
+                        </span>
+                        {!cardSubmitting && <ArrowRight className="h-4 w-4" />}
+                      </button>
+                    </form>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </>

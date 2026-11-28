@@ -115,7 +115,11 @@ async function runTests() {
   const openaiRes = await simulate(server, 'GET', '/icons/brands/openai.svg');
   assert.strictEqual(openaiRes.statusCode, 200);
   assert(openaiRes.body.includes('<svg') && !openaiRes.body.includes('currentColor'), 'openai.svg should use brand color instead of currentColor');
-  console.log('✓ GET /icons/brands/spotify.svg & openai.svg return valid colored SVG assets');
+  const idbankRes = await simulate(server, 'GET', '/icons/brands/idbank.svg');
+  assert.strictEqual(idbankRes.statusCode, 200);
+  assert(idbankRes.body.includes('<svg'), 'idbank.svg should return valid SVG content');
+  assert(idbankRes.body.includes('#F36E21'), 'idbank.svg should use IDBank brand color #F36E21');
+  console.log('✓ GET /icons/brands/spotify.svg, openai.svg & idbank.svg return valid colored SVG assets');
 
   // 7. GET /api/v1/health
   const apiHealthRes = await simulate(server, 'GET', '/api/v1/health');

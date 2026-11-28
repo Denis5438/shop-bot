@@ -243,8 +243,31 @@ const notifyAdminTopupRequest = async (request, user, method = 'unknown', networ
 
   await sendToAdmins(msg, adminTopupButtons.length ? { reply_markup: { inline_keyboard: adminTopupButtons } } : {});
 
-  // Если есть скриншот - шлём фото отдельно
-  if (request.proofFileId && botInstance) {
+  // Если есть скриншот или base64-чек - шлём фото отдельно
+  if (request.receiptDataUrl && botInstance) {
+    const proofCaption =
+      `📎 Чек от ${user.firstName || 'Пользователь'} (@${user.username || user.telegramId || 'нет'})\n` +
+      `Метод: ${methodLabels[method] || method}` +
+      (network ? ` · ${networkLabels[network] || network}` : '') +
+      (amounts ? `\n💵 ${amounts.amountUSDT.toFixed(2)} USDT (~${amounts.amountRUB.toFixed(0)} ₽)` : '');
+
+    try {
+      const match = String(request.receiptDataUrl).match(/^data:image\/(?:png|jpeg|jpg|webp);base64,(.+)$/i);
+      const base64Data = match ? match[1] : null;
+      if (base64Data) {
+        const buf = Buffer.from(base64Data, 'base64');
+        for (const adminId of ADMIN_IDS) {
+          botInstance.telegram.sendPhoto(adminId, { source: buf }, {
+            caption: proofCaption,
+          }).catch((err) => {
+            logger.warn(`Не удалось отправить фото чека админу ${adminId}: ${err.message}`);
+          });
+        }
+      }
+    } catch (err) {
+      logger.warn(`Ошибка декодирования receiptDataUrl: ${err.message}`);
+    }
+  } else if (request.proofFileId && botInstance) {
     const proofCaption =
       `📎 Чек от ${user.firstName} (@${user.username || user.telegramId})\n` +
       `Метод: ${methodLabels[method] || method}` +

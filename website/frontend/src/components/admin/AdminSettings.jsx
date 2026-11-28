@@ -47,6 +47,7 @@ export default function AdminSettings() {
     webMaintenanceMode: false,
     webBybitUidEnabled: true,
     webPlategaEnabled: true,
+    webCardEnabled: true,
     webCryptoTrc20Enabled: true,
     webCryptoBep20Enabled: true,
     webCryptoTonEnabled: true,
@@ -83,6 +84,8 @@ export default function AdminSettings() {
     bybitApiKey: '',
     bybitApiSecret: '',
     geminiApiKey: '',
+    cardNumber: '',
+    cardHolder: '',
   });
 
   const loadSettings = useCallback(async () => {
@@ -122,12 +125,15 @@ export default function AdminSettings() {
           hasBybitApiSecret: Boolean(ws.hasBybitApiSecret),
           geminiApiKeyMask: ws.geminiApiKeyMask || '',
           hasGeminiKey: Boolean(ws.hasGeminiKey),
+          cardNumberMask: ws.cardNumberMask || '',
+          hasCardNumber: Boolean(ws.hasCardNumber),
         });
 
         setForm({
           webMaintenanceMode: Boolean(wp.webMaintenanceMode),
           webBybitUidEnabled: wp.webBybitUidEnabled !== false,
           webPlategaEnabled: wp.webPlategaEnabled !== false,
+          webCardEnabled: wp.webCardEnabled !== false,
           webCryptoTrc20Enabled: wp.webCryptoTrc20Enabled !== false,
           webCryptoBep20Enabled: wp.webCryptoBep20Enabled !== false,
           webCryptoTonEnabled: wp.webCryptoTonEnabled !== false,
@@ -159,6 +165,8 @@ export default function AdminSettings() {
           bybitApiKey: '',
           bybitApiSecret: '',
           geminiApiKey: '',
+          cardNumber: '',
+          cardHolder: ws.cardHolder || '',
         });
       }
     } catch (err) {
@@ -183,6 +191,7 @@ export default function AdminSettings() {
       webMaintenanceMode: Boolean(form.webMaintenanceMode),
       webBybitUidEnabled: Boolean(form.webBybitUidEnabled),
       webPlategaEnabled: Boolean(form.webPlategaEnabled),
+      webCardEnabled: Boolean(form.webCardEnabled),
       webCryptoTrc20Enabled: Boolean(form.webCryptoTrc20Enabled),
       webCryptoBep20Enabled: Boolean(form.webCryptoBep20Enabled),
       webCryptoTonEnabled: Boolean(form.webCryptoTonEnabled),
@@ -208,9 +217,13 @@ export default function AdminSettings() {
       bybitTrc20Address: form.bybitTrc20Address.trim(),
       bybitBep20Address: form.bybitBep20Address.trim(),
       tonAddress: form.tonAddress.trim(),
+      cardHolder: form.cardHolder.trim(),
     };
 
     // Отправляем секреты ТОЛЬКО если пользователь ввёл новое значение (без масок ••••)
+    if (form.cardNumber.trim() && !form.cardNumber.includes('••••')) {
+      payload.cardNumber = form.cardNumber.trim();
+    }
     if (form.plategaMerchantId.trim() && !form.plategaMerchantId.includes('••••')) {
       payload.plategaMerchantId = form.plategaMerchantId.trim();
     }
@@ -381,6 +394,14 @@ export default function AdminSettings() {
             checked={form.webPlategaEnabled}
             disabled={!isSuperAdmin}
             onChange={(v) => setForm({ ...form, webPlategaEnabled: v })}
+          />
+          <ToggleSwitch
+            brandId="idbank"
+            label="Карта IDBank на сайте"
+            desc="webCardEnabled — оплата картой IDBank с ручной проверкой чека"
+            checked={form.webCardEnabled}
+            disabled={!isSuperAdmin}
+            onChange={(v) => setForm({ ...form, webCardEnabled: v })}
           />
           <ToggleSwitch
             brandId="usdt"
@@ -685,6 +706,17 @@ export default function AdminSettings() {
               className="w-full rounded-xl bg-dark-input border border-dark-border px-3 py-2 text-white disabled:opacity-50"
             />
           </div>
+          <div>
+            <label className="block text-slate-400 mb-1">Получатель карты IDBank (cardHolder)</label>
+            <input
+              type="text"
+              disabled={!isSuperAdmin}
+              value={form.cardHolder}
+              onChange={(e) => setForm({ ...form, cardHolder: e.target.value })}
+              placeholder="ФИО получателя карты"
+              className="w-full rounded-xl bg-dark-input border border-dark-border px-3 py-2 text-white disabled:opacity-50"
+            />
+          </div>
         </div>
 
         <div className="pt-3 border-t border-dark-border/60">
@@ -766,6 +798,22 @@ export default function AdminSettings() {
                 placeholder={
                   secretMasks.hasGeminiKey
                     ? `Задан (${secretMasks.geminiApiKeyMask})`
+                    : 'Не задан'
+                }
+                className="w-full rounded-xl bg-dark-input border border-dark-border px-3 py-2 font-mono text-white disabled:opacity-40"
+              />
+            </div>
+
+            <div>
+              <label className="block text-slate-400 mb-1">Номер карты IDBank (cardNumber)</label>
+              <input
+                type="password"
+                disabled={!isSuperAdmin}
+                value={form.cardNumber}
+                onChange={(e) => setForm({ ...form, cardNumber: e.target.value })}
+                placeholder={
+                  secretMasks.hasCardNumber
+                    ? `Задан (${secretMasks.cardNumberMask})`
                     : 'Не задан'
                 }
                 className="w-full rounded-xl bg-dark-input border border-dark-border px-3 py-2 font-mono text-white disabled:opacity-40"

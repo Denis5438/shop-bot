@@ -98,6 +98,7 @@ export const BRAND_COLORS = {
   bnb: '#F0B90B',
   ton: '#0098EA',
   sbp: '#10B981',
+  idbank: '#F36E21',
 };
 
 /**
@@ -209,6 +210,7 @@ const BRAND_RULES = [
   { id: 'bnb', patterns: [/\bbnb\b/i, /\bbsc\b/i, /binance/i] },
   { id: 'ton', patterns: [/\bton\b/i, /toncoin/i] },
   { id: 'sbp', patterns: [/\bsbp\b/i, /сбп/i, /platega/i] },
+  { id: 'idbank', patterns: [/\bidbank\b/i, /id\s*bank/i, /айди\s*банк/i] },
 
   // X (строго по границе слова или X Premium / Twitter)
   { id: 'x', patterns: [/twitter/i, /\bx\s+premium\b/i, /\bx\.com\b/i, /\bx\s+blue\b/i, /^x$/i] },

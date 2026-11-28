@@ -34,7 +34,7 @@ const { signUserToken, requireAdmin, requireSuperAdmin } = require('../src/api/m
 const { paymentsRouter } = require('../src/api/routes/payments.routes');
 const { catalogRouter } = require('../src/api/routes/catalog.routes');
 const { ordersRouter } = require('../src/api/routes/orders.routes');
-const { adminRouter } = require('../src/api/routes/admin.routes');
+const { adminRouter, SUPERADMIN_SETTING_FIELDS } = require('../src/api/routes/admin.routes');
 const app = require('../src/api/index');
 
 // In-memory DB stores
@@ -89,8 +89,9 @@ const invokeRoute = (router, method, url, { body = {}, query = {}, headers = {},
       setHeader(k, v) { this.headers[k.toLowerCase()] = v; },
       getHeader(k) { return this.headers[k.toLowerCase()]; },
       status(code) { this.statusCode = code; return this; },
-      json(data) { this.body = data; resolve({ status: this.statusCode, body: data }); return this; },
-      send(data) { this.body = data; resolve({ status: this.statusCode, body: data }); return this; },
+      json(data) { this.body = data; resolve({ status: this.statusCode, headers: this.headers, body: data }); return this; },
+      send(data) { this.body = data; resolve({ status: this.statusCode, headers: this.headers, body: data }); return this; },
+      end(data) { this.body = data; resolve({ status: this.statusCode, headers: this.headers, body: data }); return this; },
     };
 
     router.handle(req, res, (err) => {
@@ -162,6 +163,7 @@ function setupStubs() {
     webCryptoTrc20Enabled: true,
     webCryptoBep20Enabled: true,
     webCryptoTonEnabled: true,
+    webCardEnabled: true,
     bybitUid: '547343159',
     bybitTrc20Address: 'TX11111111111111111111111111111111',
     bybitBep20Address: '0x2222222222222222222222222222222222222222',
@@ -713,6 +715,8 @@ async function runTests() {
   check(stores.settingsDoc.webCryptoTrc20Enabled === true, 'webCryptoTrc20Enabled по умолчанию true');
   check(stores.settingsDoc.webCryptoBep20Enabled === true, 'webCryptoBep20Enabled по умолчанию true');
   check(stores.settingsDoc.webCryptoTonEnabled === true, 'webCryptoTonEnabled по умолчанию true');
+  check(stores.settingsDoc.webCardEnabled === true, 'webCardEnabled по умолчанию true');
+  check(SUPERADMIN_SETTING_FIELDS.has('webCardEnabled'), 'SUPERADMIN_SETTING_FIELDS содержит webCardEnabled');
   check(typeof stores.settingsDoc.tonAddress === 'string', 'tonAddress присутствует в Settings');
 
   // Bot disabled, Web enabled
@@ -722,6 +726,7 @@ async function runTests() {
   stores.settingsDoc.maintenanceMode = true;
   stores.settingsDoc.webPlategaEnabled = true;
   stores.settingsDoc.webBybitUidEnabled = true;
+  stores.settingsDoc.webCardEnabled = true;
   stores.settingsDoc.webMaintenanceMode = false;
 
   const botCfg = await plategaService.getPlategaConfig();
@@ -738,7 +743,10 @@ async function runTests() {
   // ── 2. Payments Web/Bot independence & Maintenance bypass ─────────
   console.log('\n2. Тестирование payments.routes.js (независимость от бота, 403, 503 maintenance):');
   const methodsBotOffRes = await invokeRoute(paymentsRouter, 'GET', '/methods');
-  check(methodsBotOffRes.status === 200 && methodsBotOffRes.body.methods.length === 5, 'GET /methods возвращает все 5 методов сайта, даже если методы бота выключены');
+  check(methodsBotOffRes.status === 200 && methodsBotOffRes.body.methods.length === 6, 'GET /methods возвращает все 6 методов сайта (включая idbank_card), даже если методы бота выключены');
+  const idbankMethod = methodsBotOffRes.body.methods.find((m) => m.id === 'idbank_card');
+  check(idbankMethod && idbankMethod.enabled === true, 'idbank_card доступен на сайте при выключенном cardEnabled бота');
+  check(!idbankMethod.cardNumber && !idbankMethod.cardHolder, 'idbank_card не раскрывает номер карты и держателя');
 
   const createBybitWhenBotOff = await invokeRoute(paymentsRouter, 'POST', '/bybit-uid/create', {
     headers: { authorization: `Bearer ${userToken}` },
@@ -755,9 +763,10 @@ async function runTests() {
   stores.settingsDoc.webCryptoTrc20Enabled = false;
   stores.settingsDoc.webCryptoBep20Enabled = false;
   stores.settingsDoc.webCryptoTonEnabled = false;
+  stores.settingsDoc.webCardEnabled = false;
 
   const methodsWebOffRes = await invokeRoute(paymentsRouter, 'GET', '/methods');
-  check(methodsWebOffRes.status === 200 && methodsWebOffRes.body.methods.length === 0, 'GET /methods скрывает все отключённые web* методы (даже при включённом боте)');
+  check(methodsWebOffRes.status === 200 && methodsWebOffRes.body.methods.length === 0, 'GET /methods скрывает все отключённые web* методы (включая webCardEnabled)');
 
   const addrWebOffRes = await invokeRoute(paymentsRouter, 'GET', '/crypto/addresses', {
     headers: { authorization: `Bearer ${userToken}` },
@@ -794,6 +803,7 @@ async function runTests() {
   stores.settingsDoc.webCryptoTrc20Enabled = true;
   stores.settingsDoc.webCryptoBep20Enabled = true;
   stores.settingsDoc.webCryptoTonEnabled = true;
+  stores.settingsDoc.webCardEnabled = true;
   stores.settingsDoc.webMaintenanceMode = true;
 
   const maintUserBybit = await invokeRoute(paymentsRouter, 'POST', '/bybit-uid/create', {
@@ -869,8 +879,10 @@ async function runTests() {
     headers: { authorization: `Bearer ${adminToken}` },
   });
   const ws = settingsGetRes.body.settings?.walletsAndSecrets;
+  const wp = settingsGetRes.body.settings?.webPayments;
   check(
     settingsGetRes.status === 200 &&
+    wp?.webCardEnabled === true &&
     ws.plategaSecretMask === '••••••••4321' &&
     ws.plategaMerchantIdMask === '••••••••9876' &&
     ws.bybitApiKeyMask === '••••••••5678' &&
@@ -879,7 +891,7 @@ async function runTests() {
     ws.cardNumberMask === '••••••••4242' &&
     !JSON.stringify(settingsGetRes.body).includes('platega_real_secret_4321') &&
     !JSON.stringify(settingsGetRes.body).includes('4276123456784242'),
-    'GET /admin/settings маскирует ВСЕ секреты (platega, bybit, gemini, cardNumber)'
+    'GET /admin/settings маскирует ВСЕ секреты и возвращает webCardEnabled в webPayments'
   );
 
   const suppGetRes = await invokeRoute(adminRouter, 'GET', '/suppliers', {
@@ -893,12 +905,18 @@ async function runTests() {
     'GET /admin/suppliers маскирует apiKey (только суффикс + hasApiKey)'
   );
 
-  // Regular admin tries to change webPlategaEnabled -> 403
+  // Regular admin tries to change webPlategaEnabled or webCardEnabled -> 403
   const adminEditPaySetting = await invokeRoute(adminRouter, 'PATCH', '/settings', {
     headers: { authorization: `Bearer ${adminToken}` },
     body: { webPlategaEnabled: false },
   });
   check(adminEditPaySetting.status === 403 && adminEditPaySetting.body.error === 'SUPERADMIN_REQUIRED', 'Обычный admin не может менять web*Enabled в PATCH /settings');
+
+  const adminEditCardSetting = await invokeRoute(adminRouter, 'PATCH', '/settings', {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { webCardEnabled: false },
+  });
+  check(adminEditCardSetting.status === 403 && adminEditCardSetting.body.error === 'SUPERADMIN_REQUIRED', 'Обычный admin не может менять webCardEnabled в PATCH /settings (403)');
 
   // Regular admin edits currencyOffset while masked secrets are present in payload -> allowed & mask ignored!
   const adminEditCurrency = await invokeRoute(adminRouter, 'PATCH', '/settings', {
@@ -928,6 +946,14 @@ async function runTests() {
     stores.settingsDoc.tonAddress === 'EQ_NEW_TON_ADDR',
     'Superadmin может менять web*Enabled и кошельки'
   );
+
+  // Superadmin changes webCardEnabled
+  const superEditCard = await invokeRoute(adminRouter, 'PATCH', '/settings', {
+    headers: { authorization: `Bearer ${superToken}` },
+    body: { webCardEnabled: false },
+  });
+  check(superEditCard.status === 200 && stores.settingsDoc.webCardEnabled === false, 'Superadmin может менять webCardEnabled в PATCH /settings');
+  stores.settingsDoc.webCardEnabled = true;
 
   // ── 6. RBAC: Balance, Roles, Suppliers, Topups, Withdrawals, Bulk ─
   console.log('\n6. Тестирование RBAC admin vs superadmin + ACID транзакций:');
@@ -1156,6 +1182,98 @@ async function runTests() {
     body: { message: 'Привет от поддержки' },
   });
   check(msgUserRes.status === 200 && sentMessages.length === 1 && sentMessages[0].tgId === regularUser.telegramId, 'POST /users/:id/message отправляет сообщение пользователю через бота');
+
+  // ── 9. Чеки заявок на пополнение (GET /topups и GET /topups/:id/receipt) ─
+  console.log('\n9. Тестирование чеков заявок (GET /topups hasReceipt и GET /topups/:id/receipt):');
+
+  const pngHex = '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000a49444154789c63000100000500010d0a2d4b0000000049454e44ae426082';
+  const pngBase64 = Buffer.from(pngHex, 'hex').toString('base64');
+  const sampleDataUrl = `data:image/png;base64,${pngBase64}`;
+
+  const topupWithDataUrl = {
+    _id: new mongoose.Types.ObjectId(),
+    userId: regularUser._id,
+    amount: 100,
+    amountRub: 9250,
+    method: 'card',
+    receiptDataUrl: sampleDataUrl,
+    receiptHash: 'hash_abc_123',
+    status: 'pending',
+    createdAt: new Date(),
+  };
+
+  const topupWithProofId = {
+    _id: new mongoose.Types.ObjectId(),
+    userId: regularUser._id,
+    amount: 50,
+    amountRub: 4625,
+    method: 'card',
+    proofFileId: 'tg_file_card_proof_999',
+    status: 'pending',
+    createdAt: new Date(),
+  };
+
+  const topupNoReceipt = {
+    _id: new mongoose.Types.ObjectId(),
+    userId: regularUser._id,
+    amount: 25,
+    method: 'bybit_uid',
+    status: 'pending',
+    createdAt: new Date(),
+  };
+
+  stores.topups.push(topupWithDataUrl, topupWithProofId, topupNoReceipt);
+
+  // GET /topups с проверкой hasReceipt и отсутствия утечки base64 / proofFileId
+  const getTopupsRes = await invokeRoute(adminRouter, 'GET', '/topups', {
+    headers: { authorization: `Bearer ${adminToken}` },
+  });
+  check(getTopupsRes.status === 200, 'GET /admin/topups возвращает 200 OK');
+  const t1 = getTopupsRes.body.topups.find((t) => String(t.id) === String(topupWithDataUrl._id));
+  const t2 = getTopupsRes.body.topups.find((t) => String(t.id) === String(topupWithProofId._id));
+  const t3 = getTopupsRes.body.topups.find((t) => String(t.id) === String(topupNoReceipt._id));
+
+  check(t1 && t1.hasReceipt === true, 'Заявка с receiptDataUrl имеет hasReceipt: true');
+  check(t2 && t2.hasReceipt === true, 'Заявка с proofFileId имеет hasReceipt: true');
+  check(t3 && t3.hasReceipt === false, 'Заявка без чека имеет hasReceipt: false');
+  check(!t1.receiptDataUrl && !t2.proofFileId, 'GET /admin/topups не раскрывает receiptDataUrl и proofFileId');
+  check(!JSON.stringify(getTopupsRes.body).includes('data:image/png;base64,'), 'В ответе GET /admin/topups отсутствует Base64');
+
+  // RBAC для GET /topups/:id/receipt
+  const unauthReceipt = await invokeRoute(adminRouter, 'GET', `/topups/${topupWithDataUrl._id}/receipt`);
+  check(unauthReceipt.status === 401, 'GET /topups/:id/receipt без токена блокируется (401)');
+
+  const userReceipt = await invokeRoute(adminRouter, 'GET', `/topups/${topupWithDataUrl._id}/receipt`, {
+    headers: { authorization: `Bearer ${userToken}` },
+  });
+  check(userReceipt.status === 403, 'GET /topups/:id/receipt для обычного пользователя блокируется (403)');
+
+  // Неверный формат ID
+  const invalidIdReceipt = await invokeRoute(adminRouter, 'GET', '/topups/not-an-id/receipt', {
+    headers: { authorization: `Bearer ${adminToken}` },
+  });
+  check(invalidIdReceipt.status === 400 && invalidIdReceipt.body.error === 'INVALID_REQUEST_ID', 'GET /topups/:id/receipt отклоняет невалидный ObjectId (400)');
+
+  // Несуществующая заявка
+  const notFoundReceipt = await invokeRoute(adminRouter, 'GET', `/topups/${new mongoose.Types.ObjectId()}/receipt`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+  });
+  check(notFoundReceipt.status === 404 && notFoundReceipt.body.error === 'REQUEST_NOT_FOUND', 'GET /topups/:id/receipt возвращает 404 для несуществующей заявки');
+
+  // Заявка без чека
+  const noReceiptDocRes = await invokeRoute(adminRouter, 'GET', `/topups/${topupNoReceipt._id}/receipt`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+  });
+  check(noReceiptDocRes.status === 404 && noReceiptDocRes.body.error === 'RECEIPT_NOT_FOUND', 'GET /topups/:id/receipt возвращает 404 RECEIPT_NOT_FOUND если чек не прикреплён');
+
+  // Успешная отдача чека (Data URL) с nosniff
+  const receiptOkRes = await invokeRoute(adminRouter, 'GET', `/topups/${topupWithDataUrl._id}/receipt`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+  });
+  check(receiptOkRes.status === 200, 'GET /topups/:id/receipt возвращает 200 OK');
+  check(receiptOkRes.headers['content-type'] === 'image/png', 'Content-Type равен image/png');
+  check(receiptOkRes.headers['x-content-type-options'] === 'nosniff', 'Заголовок X-Content-Type-Options установлен в nosniff');
+  check(Buffer.isBuffer(receiptOkRes.body) && receiptOkRes.body.length > 0, 'Отдаётся бинарный буфер чека');
 
   console.log(`\n=== Результат: ${passed} прошло, ${failed} ошибок ===`);
   process.exit(failed > 0 ? 1 : 0);

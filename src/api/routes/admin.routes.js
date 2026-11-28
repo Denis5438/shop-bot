@@ -283,6 +283,7 @@ const formatSettingsResponse = (raw) => {
       webCryptoTrc20Enabled: s.webCryptoTrc20Enabled !== false,
       webCryptoBep20Enabled: s.webCryptoBep20Enabled !== false,
       webCryptoTonEnabled: s.webCryptoTonEnabled !== false,
+      webCardEnabled: s.webCardEnabled !== false,
     },
     botPayments: {
       maintenanceMode: Boolean(s.maintenanceMode),
@@ -2469,6 +2470,7 @@ router.get('/topups', async (req, res) => {
         network: t.network || null,
         txid: t.txid || null,
         proofText: t.proofText || null,
+        hasReceipt: Boolean(t.receiptDataUrl || t.proofFileId),
         payUrl: t.payUrl || null,
         createdAt: t.createdAt,
         processedAt: t.processedAt || null,
@@ -2490,6 +2492,103 @@ router.get('/topups', async (req, res) => {
     });
   } catch (err) {
     logger.error(`[AdminAPI] Ошибка списка топапов: ${err.message}`);
+    return res.status(500).json({ success: false, error: 'SERVER_ERROR' });
+  }
+});
+
+router.get('/topups/:id/receipt', async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ success: false, error: 'INVALID_REQUEST_ID' });
+    }
+
+    const topup = await TopupRequest.findById(id).lean();
+    if (!topup) {
+      return res.status(404).json({ success: false, error: 'REQUEST_NOT_FOUND' });
+    }
+
+    if (!topup.receiptDataUrl && !topup.proofFileId) {
+      return res.status(404).json({ success: false, error: 'RECEIPT_NOT_FOUND', message: 'У данной заявки отсутствует чек' });
+    }
+
+    // Ветка 1: Data URL (сохранённый base64 из веба)
+    if (topup.receiptDataUrl) {
+      const match = String(topup.receiptDataUrl).match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/i);
+      if (!match) {
+        return res.status(400).json({ success: false, error: 'INVALID_RECEIPT_FORMAT' });
+      }
+      const rawMime = match[1].toLowerCase();
+      const mimeMap = {
+        'image/png': 'image/png',
+        'image/jpeg': 'image/jpeg',
+        'image/jpg': 'image/jpeg',
+        'image/webp': 'image/webp',
+      };
+      const contentType = mimeMap[rawMime] || 'application/octet-stream';
+      const buf = Buffer.from(match[2], 'base64');
+
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Content-Length', buf.length);
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'private, max-age=86400');
+      return res.end(buf);
+    }
+
+    // Ветка 2: proofFileId из Telegram бота (проксируем бинарные данные без утечки BOT_TOKEN)
+    if (topup.proofFileId) {
+      const bot = notif.getBotInstance ? notif.getBotInstance() : null;
+      let downloadUrl = null;
+
+      if (bot?.telegram?.getFileLink) {
+        try {
+          const link = await bot.telegram.getFileLink(topup.proofFileId);
+          downloadUrl = typeof link === 'string' ? link : (link?.href || String(link));
+        } catch (botErr) {
+          logger.warn(`[AdminAPI] getFileLink error: ${botErr.message}`);
+        }
+      }
+
+      if (!downloadUrl) {
+        const { BOT_TOKEN } = require('../../config');
+        if (!BOT_TOKEN) {
+          return res.status(503).json({ success: false, error: 'BOT_TOKEN_NOT_CONFIGURED' });
+        }
+        const fileInfoRes = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getFile?file_id=${encodeURIComponent(topup.proofFileId)}`, {
+          signal: AbortSignal.timeout(10000),
+        });
+        const fileInfo = await fileInfoRes.json();
+        if (!fileInfo?.ok || !fileInfo.result?.file_path) {
+          return res.status(404).json({ success: false, error: 'TELEGRAM_FILE_NOT_FOUND' });
+        }
+        downloadUrl = `https://api.telegram.org/file/bot${BOT_TOKEN}/${fileInfo.result.file_path}`;
+      }
+
+      const fileStreamRes = await fetch(downloadUrl, {
+        signal: AbortSignal.timeout(10000),
+      });
+
+      if (!fileStreamRes.ok) {
+        return res.status(502).json({ success: false, error: 'TELEGRAM_FETCH_FAILED' });
+      }
+
+      const fileBuffer = Buffer.from(await fileStreamRes.arrayBuffer());
+      const rawType = fileStreamRes.headers.get('content-type') || 'image/jpeg';
+      const safeType = ['image/png', 'image/jpeg', 'image/webp'].includes(rawType.toLowerCase())
+        ? rawType.toLowerCase()
+        : 'image/jpeg';
+
+      res.setHeader('Content-Type', safeType);
+      res.setHeader('Content-Length', fileBuffer.length);
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'private, max-age=86400');
+      return res.end(fileBuffer);
+    }
+  } catch (err) {
+    if (err.name === 'TimeoutError' || err.name === 'AbortError') {
+      return res.status(504).json({ success: false, error: 'GATEWAY_TIMEOUT', message: 'Таймаут получения чека' });
+    }
+    logger.error(`[AdminAPI] Ошибка отдачи чека: ${err.message}`);
     return res.status(500).json({ success: false, error: 'SERVER_ERROR' });
   }
 });
@@ -2826,6 +2925,7 @@ const SUPERADMIN_SETTING_FIELDS = new Set([
   'webCryptoTrc20Enabled',
   'webCryptoBep20Enabled',
   'webCryptoTonEnabled',
+  'webCardEnabled',
   'maintenanceMode',
   'plategaEnabled',
   'cardEnabled',
@@ -2866,6 +2966,7 @@ const BOOLEAN_SETTING_FIELDS = new Set([
   'webCryptoTrc20Enabled',
   'webCryptoBep20Enabled',
   'webCryptoTonEnabled',
+  'webCardEnabled',
   'maintenanceMode',
   'plategaEnabled',
   'cardEnabled',
@@ -3003,4 +3104,6 @@ router.post('/settings/refresh-rate', async (req, res) => {
   }
 });
 
-module.exports = { adminRouter: router };
+const ALLOWED_SUPERADMIN_SETTINGS = SUPERADMIN_SETTING_FIELDS;
+
+module.exports = { adminRouter: router, ALLOWED_SUPERADMIN_SETTINGS, SUPERADMIN_SETTING_FIELDS };

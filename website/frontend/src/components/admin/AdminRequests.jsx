@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { CheckCircle2, XCircle, Wallet, ArrowUpRight, Copy, Loader2, Crown } from 'lucide-react';
+import { CheckCircle2, XCircle, Wallet, ArrowUpRight, Copy, Loader2, Crown, FileText, X, ExternalLink } from 'lucide-react';
 import { adminApi } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -16,6 +16,7 @@ export default function AdminRequests({ initialSubTab = 'topups', onUpdated }) {
   const [withdrawals, setWithdrawals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
+  const [selectedReceiptTopup, setSelectedReceiptTopup] = useState(null);
 
   useEffect(() => {
     setSubTab(initialSubTab || 'topups');
@@ -167,6 +168,16 @@ export default function AdminRequests({ initialSubTab = 'topups', onUpdated }) {
                         {t.proofText && (
                           <div className="text-[10px] text-slate-400 truncate">{t.proofText}</div>
                         )}
+                        {t.hasReceipt && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedReceiptTopup(t)}
+                            className="mt-1 inline-flex items-center gap-1 rounded-md bg-sky-500/10 border border-sky-500/30 px-2 py-0.5 text-[10px] font-semibold text-sky-300 hover:bg-sky-500/20 transition-colors"
+                          >
+                            <FileText className="h-3 w-3" />
+                            <span>Чек прикреплён</span>
+                          </button>
+                        )}
                       </td>
                       <td className="p-3.5 whitespace-nowrap">
                         <span
@@ -185,40 +196,52 @@ export default function AdminRequests({ initialSubTab = 'topups', onUpdated }) {
                         </div>
                       </td>
                       <td className="p-3.5 text-right whitespace-nowrap">
-                        {t.status === 'pending' && (
-                          <div className="inline-flex gap-1.5">
+                        <div className="inline-flex items-center gap-1.5">
+                          {t.hasReceipt && (
                             <button
                               type="button"
-                              disabled={!isSuperAdmin || busyId === t.id}
-                              onClick={() =>
-                                handleAction(
-                                  t.id,
-                                  () => adminApi.approveTopup(t.id),
-                                  'Пополнение одобрено, средства зачислены'
-                                )
-                              }
-                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 px-2.5 py-1.5 font-bold text-emerald-400 hover:bg-emerald-500/25 disabled:opacity-40"
+                              onClick={() => setSelectedReceiptTopup(t)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-sky-500/15 border border-sky-500/35 px-2.5 py-1.5 font-bold text-sky-300 hover:bg-sky-500/25 transition-all"
                             >
-                              <CheckCircle2 className="h-3.5 w-3.5" />
-                              <span>Одобрить</span>
+                              <FileText className="h-3.5 w-3.5" />
+                              <span>Чек</span>
                             </button>
-                            <button
-                              type="button"
-                              disabled={!isSuperAdmin || busyId === t.id}
-                              onClick={() =>
-                                handleAction(
-                                  t.id,
-                                  () => adminApi.rejectTopup(t.id),
-                                  'Заявка отклонена'
-                                )
-                              }
-                              className="inline-flex items-center gap-1 rounded-lg bg-rose-500/15 border border-rose-500/35 px-2.5 py-1.5 font-bold text-rose-400 hover:bg-rose-500/25 disabled:opacity-40"
-                            >
-                              <XCircle className="h-3.5 w-3.5" />
-                              <span>Отклонить</span>
-                            </button>
-                          </div>
-                        )}
+                          )}
+                          {t.status === 'pending' && (
+                            <div className="inline-flex gap-1.5">
+                              <button
+                                type="button"
+                                disabled={!isSuperAdmin || busyId === t.id}
+                                onClick={() =>
+                                  handleAction(
+                                    t.id,
+                                    () => adminApi.approveTopup(t.id),
+                                    'Пополнение одобрено, средства зачислены'
+                                  )
+                                }
+                                className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 px-2.5 py-1.5 font-bold text-emerald-400 hover:bg-emerald-500/25 disabled:opacity-40"
+                              >
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                <span>Одобрить</span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={!isSuperAdmin || busyId === t.id}
+                                onClick={() =>
+                                  handleAction(
+                                    t.id,
+                                    () => adminApi.rejectTopup(t.id),
+                                    'Заявка отклонена'
+                                  )
+                                }
+                                className="inline-flex items-center gap-1 rounded-lg bg-rose-500/15 border border-rose-500/35 px-2.5 py-1.5 font-bold text-rose-400 hover:bg-rose-500/25 disabled:opacity-40"
+                              >
+                                <XCircle className="h-3.5 w-3.5" />
+                                <span>Отклонить</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -341,6 +364,109 @@ export default function AdminRequests({ initialSubTab = 'topups', onUpdated }) {
                 )}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+      {/* Модалка просмотра чека */}
+      {selectedReceiptTopup && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+          onClick={() => setSelectedReceiptTopup(null)}
+        >
+          <div
+            className="relative w-full max-w-2xl rounded-3xl bg-dark-card border border-dark-border p-6 shadow-2xl space-y-4 max-h-[90vh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Заголовок модалки */}
+            <div className="flex items-center justify-between pb-3 border-b border-dark-border">
+              <div>
+                <h3 className="text-base font-bold text-white flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-sky-400" />
+                  <span>Чек к заявке на пополнение</span>
+                </h3>
+                <div className="text-xs text-slate-400 mt-0.5">
+                  {selectedReceiptTopup.user?.username ? `@${selectedReceiptTopup.user.username}` : selectedReceiptTopup.user?.firstName || 'Пользователь'} • {Number(selectedReceiptTopup.amount || 0).toFixed(2)} USDT {selectedReceiptTopup.amountRub ? `(${selectedReceiptTopup.amountRub} ₽)` : ''}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSelectedReceiptTopup(null)}
+                className="rounded-xl p-2 text-slate-400 hover:text-white hover:bg-dark-surface transition-all"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Тело модалки с изображением чека */}
+            <div className="flex-1 overflow-auto rounded-2xl bg-black/50 border border-dark-border/60 p-2 flex items-center justify-center min-h-[300px]">
+              <img
+                src={adminApi.getTopupReceiptUrl(selectedReceiptTopup.id)}
+                alt="Чек пополнения"
+                className="max-h-[65vh] w-auto max-w-full rounded-xl object-contain shadow-2xl"
+              />
+            </div>
+
+            {/* Подвал с действиями */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <a
+                href={adminApi.getTopupReceiptUrl(selectedReceiptTopup.id)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs text-sky-400 hover:text-sky-300 transition-colors"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                <span>Открыть оригинал</span>
+              </a>
+
+              <div className="flex items-center gap-2">
+                {selectedReceiptTopup.status === 'pending' && isSuperAdmin && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={busyId === selectedReceiptTopup.id}
+                      onClick={async () => {
+                        const topupId = selectedReceiptTopup.id;
+                        setSelectedReceiptTopup(null);
+                        await handleAction(
+                          topupId,
+                          () => adminApi.approveTopup(topupId),
+                          'Пополнение одобрено, средства зачислены'
+                        );
+                      }}
+                      className="inline-flex items-center gap-1 rounded-xl bg-emerald-500/15 border border-emerald-500/35 px-3 py-2 text-xs font-bold text-emerald-400 hover:bg-emerald-500/25 disabled:opacity-40"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <span>Одобрить</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyId === selectedReceiptTopup.id}
+                      onClick={async () => {
+                        const topupId = selectedReceiptTopup.id;
+                        setSelectedReceiptTopup(null);
+                        await handleAction(
+                          topupId,
+                          () => adminApi.rejectTopup(topupId),
+                          'Заявка отклонена'
+                        );
+                      }}
+                      className="inline-flex items-center gap-1 rounded-xl bg-rose-500/15 border border-rose-500/35 px-3 py-2 text-xs font-bold text-rose-400 hover:bg-rose-500/25 disabled:opacity-40"
+                    >
+                      <XCircle className="h-3.5 w-3.5" />
+                      <span>Отклонить</span>
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setSelectedReceiptTopup(null)}
+                  className="rounded-xl bg-dark-surface border border-dark-border px-4 py-2 text-xs font-semibold text-slate-300 hover:text-white"
+                >
+                  Закрыть
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

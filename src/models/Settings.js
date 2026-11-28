@@ -60,6 +60,7 @@ const settingsSchema = new mongoose.Schema({
   webCryptoTrc20Enabled: { type: Boolean, default: true },
   webCryptoBep20Enabled: { type: Boolean, default: true },
   webCryptoTonEnabled: { type: Boolean, default: true },
+  webCardEnabled: { type: Boolean, default: true },
   tonAddress: { type: String, default: '' },
   // Чистый чат (автоудаление старых сообщений бота)
   cleanChatEnabled: { type: Boolean, default: false },

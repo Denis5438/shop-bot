@@ -1,17 +1,89 @@
 const express = require('express');
 const mongoose = require('mongoose');
+const crypto = require('crypto');
 const BybitInvoice = require('../../models/BybitInvoice');
 const TopupRequest = require('../../models/TopupRequest');
+const User = require('../../models/User');
 const bybitUidService = require('../../services/bybitUidPayment.service');
 const plategaService = require('../../services/platega.service');
 const currencyService = require('../../services/currency.service');
 const blockchainService = require('../../services/blockchain.service');
 const settingsCache = require('../../services/settingsCache.service');
+const notif = require('../../services/notification.service');
+const { PREFIX, decryptSecret } = require('../../services/secretBox.service');
 const { authenticateToken } = require('../middlewares/auth.middleware');
 const topupScene = require('../../bot/scenes/topup.scene');
 const logger = require('../../config/logger');
 
 const router = express.Router();
+
+const resolveSecret = (val) => {
+  if (typeof val === 'string' && val.startsWith(PREFIX)) {
+    try {
+      return decryptSecret(val) || '';
+    } catch (_) {
+      return '';
+    }
+  }
+  return val || '';
+};
+
+// Rate limiter для GET /card/details (максимум 15 запросов в минуту на пользователя)
+const cardDetailsLimitMap = new Map();
+const CARD_DETAILS_MAX_REQ = 15;
+const CARD_DETAILS_WINDOW_MS = 60 * 1000;
+
+const isCardDetailsRateLimited = (userId) => {
+  const now = Date.now();
+  const key = String(userId);
+  let timestamps = cardDetailsLimitMap.get(key) || [];
+  timestamps = timestamps.filter((t) => now - t < CARD_DETAILS_WINDOW_MS);
+  if (timestamps.length >= CARD_DETAILS_MAX_REQ) {
+    cardDetailsLimitMap.set(key, timestamps);
+    return true;
+  }
+  timestamps.push(now);
+  cardDetailsLimitMap.set(key, timestamps);
+  return false;
+};
+
+// Валидация сигнатур файлов (Magic Bytes) - только PNG, JPEG, WEBP
+const detectImageMagicBytes = (buf) => {
+  if (!Buffer.isBuffer(buf) || buf.length < 4) return null;
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    buf.length >= 8 &&
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47 &&
+    buf[4] === 0x0d &&
+    buf[5] === 0x0a &&
+    buf[6] === 0x1a &&
+    buf[7] === 0x0a
+  ) {
+    return { mime: 'image/png', ext: 'png' };
+  }
+  // JPEG: FF D8 FF
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    return { mime: 'image/jpeg', ext: 'jpg' };
+  }
+  // WEBP: RIFF (bytes 0-3) and WEBP (bytes 8-11: 0x57, 0x45, 0x42, 0x50)
+  if (
+    buf.length >= 12 &&
+    buf[0] === 0x52 &&
+    buf[1] === 0x49 &&
+    buf[2] === 0x46 &&
+    buf[3] === 0x46 &&
+    buf[8] === 0x57 &&
+    buf[9] === 0x45 &&
+    buf[10] === 0x42 &&
+    buf[11] === 0x50
+  ) {
+    return { mime: 'image/webp', ext: 'webp' };
+  }
+  return null;
+};
 
 const checkWebMaintenance = (settings, user) => {
   if (settings?.webMaintenanceMode === true && !['admin', 'superadmin'].includes(user?.role)) {
@@ -55,7 +127,22 @@ router.get('/methods', async (req, res) => {
     const plategaConfig = await plategaService.getPlategaConfig({ channel: 'web' });
     const rubRate = currencyService.getRate(settings);
 
+    const cardNumber = resolveSecret(settings?.cardNumber);
+    const cardHolder = resolveSecret(settings?.cardHolder);
+
     const methods = [
+      {
+        id: 'idbank_card',
+        name: 'Банковская карта (IDBank)',
+        icon: '💳',
+        currency: 'RUB',
+        rateRub: rubRate,
+        minAmount: 1.0,
+        fee: 0,
+        speed: '1-10 минут (ручная проверка)',
+        description: 'Перевод на карту IDBank в рублях. Ручная сверка чека оператором.',
+        enabled: settings?.webCardEnabled !== false && Boolean(cardNumber && cardHolder),
+      },
       {
         id: 'bybit_uid',
         name: 'Bybit UID (Внутренний перевод)',
@@ -128,6 +215,259 @@ router.get('/methods', async (req, res) => {
 
 // ─── Все последующие эндпоинты требуют JWT-аутентификации ──────────
 router.use(authenticateToken);
+
+// ─── 1.1 Карта IDBank: Получение защищённых реквизитов ─────────────
+router.get('/card/details', async (req, res) => {
+  try {
+    const settings = await settingsCache.getSettings();
+    const maint = checkWebMaintenance(settings, req.user);
+    if (maint.blocked) {
+      return res.status(maint.status).json(maint.body);
+    }
+
+    if (settings?.webCardEnabled === false) {
+      return res.status(403).json({
+        success: false,
+        error: 'PAYMENT_METHOD_DISABLED',
+        message: 'Оплата картой временно отключена на сайте',
+      });
+    }
+
+    if (isCardDetailsRateLimited(req.user._id)) {
+      return res.status(429).json({
+        success: false,
+        error: 'TOO_MANY_REQUESTS',
+        message: 'Превышен лимит запросов реквизитов карты (максимум 15 в минуту)',
+      });
+    }
+
+    const cardNumber = resolveSecret(settings?.cardNumber);
+    const cardHolder = resolveSecret(settings?.cardHolder);
+
+    if (!cardNumber || !cardHolder) {
+      return res.status(400).json({
+        success: false,
+        error: 'CARD_DETAILS_NOT_CONFIGURED',
+        message: 'Реквизиты карты временно не настроены',
+      });
+    }
+
+    const rubRate = currencyService.getRate(settings);
+
+    return res.json({
+      success: true,
+      cardNumber,
+      cardHolder,
+      rateRub: rubRate,
+      minAmountUsdt: 1.0,
+      maxAmountUsdt: 5000,
+    });
+  } catch (err) {
+    logger.error(`[PaymentsAPI] Ошибка получения реквизитов карты: ${err.message}`);
+    return res.status(500).json({ success: false, error: 'SERVER_ERROR' });
+  }
+});
+
+// ─── 1.2 Карта IDBank: Отправка заявки и чека на проверку ──────────
+router.post('/card/submit', async (req, res) => {
+  try {
+    const settings = await settingsCache.getSettings();
+    const maint = checkWebMaintenance(settings, req.user);
+    if (maint.blocked) {
+      return res.status(maint.status).json(maint.body);
+    }
+
+    if (settings?.webCardEnabled === false) {
+      return res.status(403).json({
+        success: false,
+        error: 'PAYMENT_METHOD_DISABLED',
+        message: 'Оплата картой временно отключена на сайте',
+      });
+    }
+
+    const rawAmount = req.body?.amount !== undefined ? req.body.amount : req.body?.amountUsdt;
+    const amount = Number(rawAmount);
+    if (!Number.isFinite(amount) || amount < 1.0 || amount > 5000.0) {
+      return res.status(400).json({
+        success: false,
+        error: 'INVALID_AMOUNT',
+        message: 'Сумма должна быть от 1.0 до 5000 USDT',
+      });
+    }
+
+    const { receiptDataUrl: rawReceiptDataUrl, comment } = req.body || {};
+    if (!rawReceiptDataUrl || typeof rawReceiptDataUrl !== 'string') {
+      return res.status(400).json({
+        success: false,
+        error: 'INVALID_IMAGE',
+        message: 'Чек обязателен для создания заявки',
+      });
+    }
+
+    // Проверяем префикс Data URL со строгой валидацией base64
+    const trimmedDataUrl = rawReceiptDataUrl.trim();
+    const dataUrlMatch = trimmedDataUrl.match(/^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=\r\n]+)$/i);
+    if (!dataUrlMatch) {
+      return res.status(400).json({
+        success: false,
+        error: 'INVALID_IMAGE',
+        message: 'Допустимы только изображения в формате PNG, JPEG или WEBP',
+      });
+    }
+
+    const base64Data = dataUrlMatch[2].replace(/\s+/g, '');
+    let buf;
+    try {
+      buf = Buffer.from(base64Data, 'base64');
+    } catch (_) {
+      return res.status(400).json({
+        success: false,
+        error: 'INVALID_IMAGE',
+        message: 'Некорректные данные base64 изображения',
+      });
+    }
+
+    if (!buf || buf.length === 0) {
+      return res.status(400).json({
+        success: false,
+        error: 'INVALID_IMAGE',
+        message: 'Файл чека пуст',
+      });
+    }
+
+    // Проверка размера файла (<= 700KB)
+    if (buf.length > 700 * 1024) {
+      return res.status(400).json({
+        success: false,
+        error: 'INVALID_IMAGE',
+        message: 'Размер файла чека не должен превышать 700 КБ',
+      });
+    }
+
+    // Проверка сигнатуры magic bytes (отказ SVG, HTML, polyglot) и определение реального MIME
+    const detected = detectImageMagicBytes(buf);
+    if (!detected) {
+      return res.status(400).json({
+        success: false,
+        error: 'INVALID_IMAGE',
+        message: 'Содержимое файла не является допустимым изображением (PNG/JPEG/WEBP)',
+      });
+    }
+
+    // Сохраняем строго нормализованный Data URL с реальным MIME
+    const receiptDataUrl = `data:${detected.mime};base64,${buf.toString('base64')}`;
+
+    // Опциональный комментарий <= 300 символов
+    const cleanComment = typeof comment === 'string' && comment.trim() ? comment.trim() : null;
+    if (cleanComment && cleanComment.length > 300) {
+      return res.status(400).json({
+        success: false,
+        error: 'INVALID_COMMENT',
+        message: 'Длина комментария не должна превышать 300 символов',
+      });
+    }
+
+    // Хеш чека: sha256(buf)
+    const receiptHash = crypto.createHash('sha256').update(buf).digest('hex');
+
+    // 1. Проверка на дубль чека в pending или confirmed
+    const duplicateReceipt = await TopupRequest.findOne({
+      receiptHash,
+      status: { $in: ['pending', 'confirmed'] },
+    });
+    if (duplicateReceipt) {
+      return res.status(409).json({
+        success: false,
+        error: 'DUPLICATE_RECEIPT',
+        message: 'Данный чек уже был отправлен ранее',
+      });
+    }
+
+    // 2. Блокировка >= 2 активных pending заявок card у юзера
+    const pendingCardCount = await TopupRequest.countDocuments({
+      userId: req.user._id,
+      method: 'card',
+      status: 'pending',
+    });
+    if (pendingCardCount >= 2) {
+      return res.status(429).json({
+        success: false,
+        error: 'TOO_MANY_PENDING_REQUESTS',
+        message: 'У вас уже есть 2 активные заявки по карте на проверке. Дождитесь их обработки.',
+      });
+    }
+
+    // 3. Блокировка дубля суммы ±1% за 24ч
+    const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const minRange = amount * 0.99;
+    const maxRange = amount * 1.01;
+    const duplicateAmount = await TopupRequest.findOne({
+      userId: req.user._id,
+      method: 'card',
+      status: { $in: ['pending', 'confirmed'] },
+      createdAt: { $gte: since24h },
+      amount: { $gte: minRange, $lte: maxRange },
+    });
+    if (duplicateAmount) {
+      return res.status(409).json({
+        success: false,
+        error: 'DUPLICATE_AMOUNT',
+        message: 'Заявка с похожей суммой (±1%) уже создана за последние 24 часа',
+      });
+    }
+
+    const rubRate = currencyService.getRate(settings);
+    const amountRub = Math.round(amount * rubRate);
+
+    // Создаем TopupRequest
+    const request = new TopupRequest({
+      userId: req.user._id,
+      amount,
+      amountRub,
+      method: 'card',
+      receiptDataUrl,
+      receiptHash,
+      proofText: cleanComment,
+      status: 'pending',
+    });
+    await request.save();
+
+    // Отправляем уведомление админам
+    const dbUser = await User.findById(req.user._id).lean().catch(() => null);
+    await notif.notifyAdminTopupRequest(
+      request,
+      dbUser || req.user,
+      'card',
+      null,
+      {
+        amountUSDT: amount,
+        amountRUB: amountRub,
+        rate: rubRate,
+      }
+    ).catch((err) => {
+      logger.warn(`[PaymentsAPI] Не удалось уведомить админов о заявке по карте: ${err.message}`);
+    });
+
+    return res.json({
+      success: true,
+      message: 'Заявка на пополнение принята и отправлена на проверку оператору',
+      requestId: request._id,
+      status: 'pending',
+      amount,
+      amountRub,
+    });
+  } catch (err) {
+    if (err.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        error: 'DUPLICATE_RECEIPT',
+        message: 'Данный чек уже был отправлен ранее',
+      });
+    }
+    logger.error(`[PaymentsAPI] Ошибка создания заявки по карте: ${err.message}`);
+    return res.status(500).json({ success: false, error: 'SERVER_ERROR' });
+  }
+});
 
 // ─── 2. Bybit UID: Создание счёта ─────────────────────────────────
 router.post('/bybit-uid/create', async (req, res) => {
