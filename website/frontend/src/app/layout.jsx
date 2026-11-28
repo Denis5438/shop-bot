@@ -3,6 +3,7 @@ import Header from '../components/Header';
 import Footer from '../components/Footer';
 import CartDrawer from '../components/CartDrawer';
 import SupportWidget from '../components/SupportWidget';
+import NotificationBell from '../components/NotificationBell';
 import { AuthProvider } from '../context/AuthContext';
 import { CartProvider } from '../context/CartContext';
 import { ToastProvider } from '../context/ToastContext';
@@ -24,6 +25,7 @@ export default function RootLayout({ children }) {
               <CartDrawer />
               <Footer />
               <SupportWidget />
+              <NotificationBell />
             </CartProvider>
           </AuthProvider>
         </ToastProvider>

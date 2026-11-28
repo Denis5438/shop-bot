@@ -60,6 +60,8 @@ const userSchema = new mongoose.Schema({
   // Одноразовый код авторизации на веб-сайте (/code в боте)
   webAuthCodeHash: { type: String, default: null },
   webAuthCodeExpiresAt: { type: Date, default: null },
+  // Отметка времени прочтения всех уведомлений на сайте
+  notificationsReadAt: { type: Date, default: null },
 });
 
 // Sparse unique: null/undefined допускают много юзеров без UID, но если

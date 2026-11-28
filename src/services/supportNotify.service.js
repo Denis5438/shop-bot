@@ -381,6 +381,22 @@ const syncTicketCardInChats = async (ticketOrId) => {
 };
 
 const notifyBuyerStaffReply = async (ticket, staffUser, msg) => {
+  if (ticket?.userId) {
+    try {
+      const webNotificationService = require('./webNotification.service');
+      const recipientId = ticket.userId?._id || ticket.userId;
+      const tid = String(ticket._id);
+      const replySnippet = (msg?.text || 'Вам пришёл ответ от поддержки').slice(0, 1800);
+      webNotificationService.notifyUserWeb(recipientId, {
+        title: `Ответ поддержки по #${ticket.ticketNumber || tid}`,
+        message: replySnippet,
+        type: 'system',
+        linkUrl: null,
+        linkLabel: null,
+      }).catch(() => {});
+    } catch (_) {}
+  }
+
   const bot = getBot();
   if (!bot || !ticket) return;
 

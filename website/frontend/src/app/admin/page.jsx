@@ -9,6 +9,7 @@ import {
   ShoppingCart,
   Users,
   TicketPercent,
+  Megaphone,
   PlugZap,
   Wallet,
   Headphones,
@@ -23,6 +24,7 @@ import AdminKeys from '../../components/admin/AdminKeys';
 import AdminOrders from '../../components/admin/AdminOrders';
 import AdminUsers from '../../components/admin/AdminUsers';
 import AdminPromos from '../../components/admin/AdminPromos';
+import AdminBroadcasts from '../../components/admin/AdminBroadcasts';
 import AdminSuppliers from '../../components/admin/AdminSuppliers';
 import AdminRequests from '../../components/admin/AdminRequests';
 import SupportDashboard from '../../components/support/SupportDashboard';
@@ -37,6 +39,7 @@ const TABS = [
   { id: 'orders', label: 'Заказы', Icon: ShoppingCart },
   { id: 'users', label: 'Пользователи', Icon: Users },
   { id: 'promos', label: 'Промокоды', Icon: TicketPercent },
+  { id: 'broadcasts', label: 'Рассылки', Icon: Megaphone },
   { id: 'suppliers', label: 'Поставщики', Icon: PlugZap },
   { id: 'requests', label: 'Заявки и выводы', Icon: Wallet },
   { id: 'support', label: 'Саппорты', Icon: Headphones },
@@ -145,6 +148,7 @@ export default function AdminDashboardPage() {
         )}
         {activeTab === 'users' && <AdminUsers />}
         {activeTab === 'promos' && <AdminPromos />}
+        {activeTab === 'broadcasts' && <AdminBroadcasts />}
         {activeTab === 'suppliers' && <AdminSuppliers />}
         {activeTab === 'requests' && (
           <AdminRequests initialSubTab={requestsInitialTab} onUpdated={refreshBadges} />

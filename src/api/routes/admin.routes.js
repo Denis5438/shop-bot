@@ -13,6 +13,8 @@ const SellerWithdrawal = require('../../models/SellerWithdrawal');
 const Seller = require('../../models/Seller');
 const Transaction = require('../../models/Transaction');
 const Settings = require('../../models/Settings');
+const WebNotification = require('../../models/WebNotification');
+const webNotificationService = require('../../services/webNotification.service');
 
 const { authenticateToken, requireAdmin, requireSuperAdmin } = require('../middlewares/auth.middleware');
 const settingsCache = require('../../services/settingsCache.service');
@@ -3100,6 +3102,268 @@ router.post('/settings/refresh-rate', async (req, res) => {
     });
   } catch (err) {
     logger.error(`[AdminAPI] Ошибка обновления курса: ${err.message}`);
+    return res.status(500).json({ success: false, error: 'SERVER_ERROR' });
+  }
+});
+
+// ─── Управление уведомлениями и рассылками ────────────────────────────────────
+
+/**
+ * GET /api/v1/admin/notifications
+ * История рассылок и массовых уведомлений (target: 'all' или 'buyers').
+ * Возвращает readCount, stats, hasImage (без base64 данных).
+ */
+router.get('/notifications', async (req, res) => {
+  try {
+    const { pageNum, limitNum, skip } = parsePagination(req.query, 50, 100);
+    const query = { target: { $in: ['all', 'buyers'] } };
+    if (req.query.includeInactive !== 'true') {
+      query.isActive = true;
+    }
+
+    const [items, total] = await Promise.all([
+      WebNotification.find(query)
+        .select('_id title message type target channel linkUrl linkLabel imageDataUrl readBy stats isActive createdAt createdBy')
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limitNum)
+        .lean(),
+      WebNotification.countDocuments(query),
+    ]);
+
+    const notifications = items.map((n) => ({
+      _id: n._id,
+      title: n.title,
+      message: n.message,
+      type: n.type,
+      target: n.target,
+      channel: n.channel,
+      linkUrl: n.linkUrl,
+      linkLabel: n.linkLabel,
+      hasImage: Boolean(n.imageDataUrl),
+      imageUrl: n.imageDataUrl ? `/api/v1/notifications/${n._id}/image` : null,
+      readCount: Array.isArray(n.readBy) ? n.readBy.length : 0,
+      stats: n.stats || { sent: 0, failed: 0, blocked: 0 },
+      isActive: n.isActive,
+      createdAt: n.createdAt,
+      createdBy: n.createdBy,
+    }));
+
+    return res.json({
+      success: true,
+      notifications,
+      total,
+      page: pageNum,
+      limit: limitNum,
+    });
+  } catch (err) {
+    logger.error(`[AdminAPI] Ошибка получения истории рассылок: ${err.message}`);
+    return res.status(500).json({ success: false, error: 'SERVER_ERROR' });
+  }
+});
+
+/**
+ * POST /api/v1/admin/notifications/broadcast
+ * Создание и отправка массовой рассылки в Web и/или Telegram Bot.
+ */
+router.post('/notifications/broadcast', async (req, res) => {
+  try {
+    const {
+      title,
+      message,
+      type = 'broadcast',
+      channel = 'web',
+      target = 'all',
+      linkUrl,
+      linkLabel,
+      imageDataUrl,
+    } = req.body || {};
+
+    // 1. Валидация текста
+    if (!message || typeof message !== 'string' || !message.trim()) {
+      return res.status(400).json({
+        success: false,
+        error: 'MESSAGE_REQUIRED',
+        message: 'Текст рассылки обязателен',
+      });
+    }
+    const cleanMessage = message.trim();
+    if (cleanMessage.length > 2000) {
+      return res.status(400).json({
+        success: false,
+        error: 'MESSAGE_TOO_LONG',
+        message: 'Длина текста не должна превышать 2000 символов',
+      });
+    }
+
+    // 2. Валидация заголовка
+    let cleanTitle = null;
+    if (title && typeof title === 'string') {
+      cleanTitle = title.trim();
+      if (cleanTitle.length > 140) {
+        return res.status(400).json({
+          success: false,
+          error: 'TITLE_TOO_LONG',
+          message: 'Заголовок не должен превышать 140 символов',
+        });
+      }
+    }
+
+    // 3. Валидация типа
+    const allowedTypes = ['broadcast', 'promo', 'flash_sale', 'system'];
+    if (type && !allowedTypes.includes(type)) {
+      return res.status(400).json({
+        success: false,
+        error: 'INVALID_TYPE',
+        message: `Недопустимый тип уведомления (разрешены: ${allowedTypes.join(', ')})`,
+      });
+    }
+    const finalType = type || 'broadcast';
+
+    // 4. Валидация канала
+    const allowedChannels = ['web', 'bot', 'both'];
+    if (!allowedChannels.includes(channel)) {
+      return res.status(400).json({
+        success: false,
+        error: 'INVALID_CHANNEL',
+        message: `Канал должен быть одним из: ${allowedChannels.join(', ')}`,
+      });
+    }
+
+    // 5. Валидация целевой аудитории
+    const allowedTargets = ['all', 'buyers'];
+    if (!allowedTargets.includes(target)) {
+      return res.status(400).json({
+        success: false,
+        error: 'INVALID_TARGET',
+        message: `Целевая аудитория должна быть all или buyers`,
+      });
+    }
+
+    // 6. Валидация ссылки
+    let cleanLinkUrl = null;
+    if (linkUrl) {
+      if (typeof linkUrl !== 'string' || !webNotificationService.isSafeLinkUrl(linkUrl)) {
+        return res.status(400).json({
+          success: false,
+          error: 'INVALID_LINK_URL',
+          message: 'Недопустимый формат ссылки (разрешены только пути /... или https:// / http://)',
+        });
+      }
+      cleanLinkUrl = linkUrl.trim();
+    }
+
+    let cleanLinkLabel = null;
+    if (linkLabel && typeof linkLabel === 'string') {
+      cleanLinkLabel = linkLabel.trim().slice(0, 100) || null;
+    }
+
+    // 7. Валидация изображения
+    let normalizedImageDataUrl = null;
+    if (imageDataUrl) {
+      if (typeof imageDataUrl !== 'string') {
+        return res.status(400).json({
+          success: false,
+          error: 'INVALID_IMAGE_DATA',
+          message: 'Некорректный формат изображения',
+        });
+      }
+      normalizedImageDataUrl = webNotificationService.parseAndNormalizeImageDataUrl(imageDataUrl);
+      if (!normalizedImageDataUrl) {
+        return res.status(400).json({
+          success: false,
+          error: 'INVALID_IMAGE_DATA',
+          message: 'Изображение должно быть строго base64 PNG, JPEG или WEBP размером до 700KB',
+        });
+      }
+    }
+
+    // 8. Отправка в Telegram Bot (для bot | both)
+    let telegramStats = { sent: 0, failed: 0, blocked: 0 };
+    if (channel === 'bot' || channel === 'both') {
+      const tgResult = await webNotificationService.sendBroadcastToTelegram({
+        title: cleanTitle,
+        message: cleanMessage,
+        target,
+        linkUrl: cleanLinkUrl,
+        linkLabel: cleanLinkLabel,
+        imageDataUrl: normalizedImageDataUrl,
+      });
+      telegramStats = {
+        sent: tgResult.sent || 0,
+        failed: tgResult.failed || 0,
+        blocked: tgResult.blocked || 0,
+      };
+    }
+
+    // 9. Сохранение в БД (для web | both)
+    let notificationDoc = null;
+    if (channel === 'web' || channel === 'both') {
+      notificationDoc = await webNotificationService.createWebNotification({
+        title: cleanTitle,
+        message: cleanMessage,
+        type: finalType,
+        target,
+        channel,
+        linkUrl: cleanLinkUrl,
+        linkLabel: cleanLinkLabel,
+        imageDataUrl: normalizedImageDataUrl,
+        createdBy: req.user._id,
+        stats: telegramStats,
+      });
+    }
+
+    return res.json({
+      success: true,
+      notification: notificationDoc ? {
+        _id: notificationDoc._id,
+        title: notificationDoc.title,
+        message: notificationDoc.message,
+        type: notificationDoc.type,
+        target: notificationDoc.target,
+        channel: notificationDoc.channel,
+        linkUrl: notificationDoc.linkUrl,
+        linkLabel: notificationDoc.linkLabel,
+        hasImage: Boolean(notificationDoc.imageDataUrl),
+        imageUrl: notificationDoc.imageDataUrl ? `/api/v1/notifications/${notificationDoc._id}/image` : null,
+        stats: notificationDoc.stats,
+        isActive: notificationDoc.isActive,
+        createdAt: notificationDoc.createdAt,
+      } : null,
+      stats: telegramStats,
+    });
+  } catch (err) {
+    logger.error(`[AdminAPI] Ошибка создания рассылки: ${err.message}`);
+    return res.status(500).json({ success: false, error: 'SERVER_ERROR' });
+  }
+});
+
+/**
+ * DELETE /api/v1/admin/notifications/:id
+ * Деактивирует (или удаляет при ?hard=true) уведомление/рассылку.
+ */
+router.delete('/notifications/:id', async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ success: false, error: 'NOT_FOUND' });
+    }
+
+    const notif = await WebNotification.findById(req.params.id);
+    if (!notif) {
+      return res.status(404).json({ success: false, error: 'NOT_FOUND', message: 'Уведомление не найдено' });
+    }
+
+    if (req.query.hard === 'true') {
+      await WebNotification.findByIdAndDelete(req.params.id);
+      return res.json({ success: true, message: 'Уведомление полностью удалено' });
+    }
+
+    notif.isActive = false;
+    await notif.save();
+
+    return res.json({ success: true, message: 'Уведомление успешно деактивировано' });
+  } catch (err) {
+    logger.error(`[AdminAPI] Ошибка деактивации уведомления: ${err.message}`);
     return res.status(500).json({ success: false, error: 'SERVER_ERROR' });
   }
 });

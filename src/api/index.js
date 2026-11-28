@@ -10,6 +10,7 @@ const { ordersRouter } = require('./routes/orders.routes');
 const { paymentsRouter } = require('./routes/payments.routes');
 const { adminRouter } = require('./routes/admin.routes');
 const { supportRouter } = require('./routes/support.routes');
+const { notificationsRouter } = require('./routes/notifications.routes');
 const { optionalAuth } = require('./middlewares/auth.middleware');
 const logger = require('../config/logger');
 
@@ -102,6 +103,9 @@ app.use('/api/v1/admin', applyRateLimit(60000, 180), adminRouter);
 
 // 7. Система поддержки (180 req/min)
 app.use('/api/v1/support', applyRateLimit(60000, 180), supportRouter);
+
+// 8. Уведомления и рассылки (120 req/min)
+app.use('/api/v1/notifications', applyRateLimit(60000, 120), notificationsRouter);
 
 // Обработчик 404 для неизвестных эндпоинтов API
 app.use('/api', (req, res) => {

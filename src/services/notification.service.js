@@ -288,6 +288,20 @@ const notifyAdminTopupRequest = async (request, user, method = 'unknown', networ
 
 // Заказ выполнен - уведомление пользователю
 const notifyUserOrderCompleted = async (user, order, product, result) => {
+  const userId = user?._id || order?.userId;
+  if (userId) {
+    try {
+      const webNotificationService = require('./webNotification.service');
+      webNotificationService.notifyUserWeb(userId, {
+        title: 'Заказ выполнен',
+        message: `Заказ #${order._id} (${product?.name || 'Товар'}) успешно выполнен`,
+        type: 'system',
+        linkUrl: '/orders',
+        linkLabel: 'Мои заказы',
+      }).catch(() => {});
+    } catch (_) {}
+  }
+
   const productId = product?._id || order.productId;
   const lang = user?.language || 'ru';
   const msg = i18n.translate(lang, 'order_completed', {
@@ -324,6 +338,19 @@ const notifyUserOrderCancelled = async (user, order, product, reason) => {
 // Баланс пополнен - уведомление пользователю
 const notifyUserTopupConfirmed = async (user, amount) => {
   const fmt = parseFloat(amount).toFixed(2);
+  if (user?._id) {
+    try {
+      const webNotificationService = require('./webNotification.service');
+      webNotificationService.notifyUserWeb(user._id, {
+        title: 'Пополнение баланса',
+        message: `Баланс успешно пополнен на $${fmt} (текущий баланс: $${user.balance.toFixed(2)})`,
+        type: 'system',
+        linkUrl: '/topup',
+        linkLabel: 'Кошелёк',
+      }).catch(() => {});
+    } catch (_) {}
+  }
+
   const lang = user?.language || 'ru';
   const msg = i18n.translate(lang, 'topup_confirmed', {
     amount: fmt,
@@ -336,6 +363,19 @@ const notifyUserTopupConfirmed = async (user, amount) => {
 
 // Заявка на пополнение отклонена
 const notifyUserTopupRejected = async (user, amount, reason) => {
+  if (user?._id) {
+    try {
+      const webNotificationService = require('./webNotification.service');
+      webNotificationService.notifyUserWeb(user._id, {
+        title: 'Пополнение отклонено',
+        message: `Заявка на пополнение отклонена${reason ? `. Причина: ${reason}` : ''}`,
+        type: 'system',
+        linkUrl: '/topup',
+        linkLabel: 'Кошелёк',
+      }).catch(() => {});
+    } catch (_) {}
+  }
+
   const lang = user?.language || 'ru';
   const msg = i18n.translate(lang, 'topup_rejected', {
     reason: h(reason || 'не указана')
@@ -556,6 +596,30 @@ const sendTestBroadcast = async (adminTelegramId, product, stock) => {
 
 // ─── Рассылка нового товара пользователям (опционально - сегменту) ───────────
 const broadcastNewProduct = async (product, stock, segment = 'all', options = {}) => {
+  if (!options?.testSelf && product) {
+    try {
+      const webNotificationService = require('./webNotification.service');
+      const catId = product?.categoryId?._id || product?.categoryId || '';
+      const linkUrl = catId ? `/?category=${catId}` : '/';
+      const isFlash = Boolean(
+        product?.flashSale?.enabled &&
+        (!product.flashSale.expiresAt || new Date(product.flashSale.expiresAt) > new Date())
+      );
+      const notifType = isFlash ? 'flash_sale' : 'promo';
+      const target = ['buyers', 'vip', 'active', 'inactive'].includes(segment) ? 'buyers' : 'all';
+
+      webNotificationService.createWebNotification({
+        title: isFlash ? `🔥 Flash Sale: ${product.name}` : `🎉 Новый товар: ${product.name}`,
+        message: `${product.icon || '📦'} ${product.name}\nЦена: $${(Number(product.price) || 0).toFixed(2)}${stock > 0 ? ` · В наличии: ${stock} шт.` : ''}`,
+        type: notifType,
+        target,
+        channel: 'both',
+        linkUrl,
+        linkLabel: 'В каталог',
+      }).catch((e) => logger.warn(`[WebNotification] Error duplicating broadcast: ${e.message}`));
+    } catch (_) {}
+  }
+
   if (!botInstance) return { sent: 0, failed: 0, blocked: 0, total: 0 };
 
   const { query } = await buildSegmentQuery(segment);

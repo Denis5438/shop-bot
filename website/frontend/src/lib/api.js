@@ -420,6 +420,21 @@ export const adminApi = {
     request('/admin/settings/refresh-rate', {
       method: 'POST',
     }),
+
+  // Рассылки и уведомления
+  getNotifications: (params = {}) =>
+    request(`/admin/notifications${buildQuery(params)}`),
+
+  sendBroadcast: (payload) =>
+    request('/admin/notifications/broadcast', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  deleteNotification: (id) =>
+    request(`/admin/notifications/${id}`, {
+      method: 'DELETE',
+    }),
 };
 
 // ─── Единый Центр Поддержки (/api/v1/support) ───────────────────────
@@ -511,5 +526,20 @@ export const supportApi = {
     request('/support/admin/settings', {
       method: 'PATCH',
       body: JSON.stringify(payload),
+    }),
+};
+
+// ─── Уведомления (/api/v1/notifications) ─────────────────────────────
+export const notificationsApi = {
+  list: () => request('/notifications'),
+
+  markRead: (id) =>
+    request(`/notifications/${id}/read`, {
+      method: 'POST',
+    }),
+
+  markAllRead: () =>
+    request('/notifications/read-all', {
+      method: 'POST',
     }),
 };
