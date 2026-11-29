@@ -59,17 +59,17 @@
 
 /* Дневной (светлый) режим */
 [data-theme='light'] {
-  --bg-rgb: 243 245 249;
+  --bg-rgb: 238 242 247;
   --card-rgb: 255 255 255;
   --card-hover-rgb: 248 250 252;
-  --surface-rgb: 241 245 249;
-  --border-rgb: 203 213 225;
+  --surface-rgb: 244 247 251;
+  --border-rgb: 214 221 232;
   --border-highlight-rgb: 148 163 184;
   --input-rgb: 248 250 252;
 
-  --bg-color: #F3F5F9;
+  --bg-color: #EEF2F7;
   --card-color: #FFFFFF;
-  --border-color: #CBD5E1;
+  --border-color: #D6DDE8;
 }
 
 body {
@@ -82,6 +82,10 @@ body {
 
 [data-theme='light'] body {
   color: #0F172A;
+}
+
+[data-theme='light'] .bg-dark-card {
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 6px 18px -6px rgba(15, 23, 42, 0.06);
 }
 
 /* Читаемость текста в дневном режиме */
@@ -105,13 +109,27 @@ body {
   color: rgb(var(--brand-hover-rgb));
 }
 
+/* Контраст белых логотипов брендов (Grok, OpenAI, CapCut и т.д.) в дневном режиме */
+[data-theme='light'] .brand-icon-light-safe {
+  background-color: #1E293B !important;
+  border-color: #334155 !important;
+}
+
 /* Сохраняем белый текст внутри сплошных цветных кнопок и бейджей в дневном режиме */
+[data-theme='light'] .bg-brand,
 [data-theme='light'] .bg-brand.text-white,
 [data-theme='light'] .bg-brand .text-white,
 [data-theme='light'] .bg-rose-500.text-white,
 [data-theme='light'] .bg-emerald-500.text-white,
 [data-theme='light'] .bg-emerald-600.text-white {
   color: #FFFFFF;
+}
+
+[data-theme='light'] button[aria-label='Техподдержка TIG MARKET'] {
+  background-color: rgb(var(--brand-rgb));
+  color: #FFFFFF;
+  box-shadow: 0 8px 22px -4px rgb(var(--brand-rgb) / 0.45);
+  border-color: rgba(255, 255, 255, 0.35);
 }
 
 [data-theme='light'] .placeholder-slate-500::placeholder,
@@ -161,7 +179,7 @@ a,
 
 /* Стеклянные карточки и эффекты */
 .glass-panel {
-  background: rgba(var(--card-rgb), 0.72);
+  background: rgb(var(--card-rgb) / 0.72);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -175,90 +193,80 @@ a,
 
 .glass-card-hover:hover {
   transform: translateY(-2px);
-  border-color: rgba(var(--brand-rgb), 0.38);
-  box-shadow: 0 12px 28px -6px rgba(var(--brand-rgb), 0.14);
+  border-color: rgb(var(--brand-rgb) / 0.38);
+  box-shadow: 0 12px 28px -6px rgb(var(--brand-rgb) / 0.14);
 }
 
 /* Мягкая тень для кнопок действия */
 .btn-primary-glow {
-  box-shadow: 0 4px 14px rgba(var(--brand-rgb), 0.22);
+  box-shadow: 0 4px 14px rgb(var(--brand-rgb) / 0.22);
   transition: all 0.2s ease-in-out;
 }
 
 .btn-primary-glow:hover {
-  box-shadow: 0 6px 18px rgba(var(--brand-rgb), 0.3);
+  box-shadow: 0 6px 18px rgb(var(--brand-rgb) / 0.3);
 }
 
-/* ─── Режим Стекло (Glassmorphism) ─────────────────────────────────────────── */
+/* ─── Режим Стекло (Glassmorphism без микрофризов) ────────────────────────── */
 [data-surface='glass'] body {
   background-image:
-    radial-gradient(640px 420px at 12% 8%, rgba(var(--brand-rgb), 0.16), transparent 65%),
-    radial-gradient(560px 420px at 88% 18%, rgba(59, 130, 246, 0.12), transparent 65%),
-    radial-gradient(600px 460px at 50% 92%, rgba(var(--brand-rgb), 0.1), transparent 70%);
-  background-attachment: fixed;
+    radial-gradient(640px 420px at 12% 6%, rgb(var(--brand-rgb) / 0.16), transparent 65%),
+    radial-gradient(560px 420px at 88% 16%, rgba(59, 130, 246, 0.12), transparent 65%),
+    radial-gradient(600px 460px at 50% 92%, rgb(var(--brand-rgb) / 0.08), transparent 70%);
 }
 
 [data-theme='light'][data-surface='glass'] body {
   background-image:
-    radial-gradient(640px 420px at 12% 8%, rgba(var(--brand-rgb), 0.14), transparent 65%),
-    radial-gradient(560px 420px at 88% 18%, rgba(59, 130, 246, 0.12), transparent 65%),
-    radial-gradient(600px 460px at 50% 92%, rgba(var(--brand-rgb), 0.08), transparent 70%);
+    radial-gradient(640px 420px at 12% 6%, rgb(var(--brand-rgb) / 0.14), transparent 65%),
+    radial-gradient(560px 420px at 88% 16%, rgba(59, 130, 246, 0.12), transparent 65%),
+    radial-gradient(600px 460px at 50% 92%, rgb(var(--brand-rgb) / 0.08), transparent 70%);
 }
 
+/* Не вешаем тяжёлый backdrop-filter на сотни карточек списка — только чистая полупрозрачность и стеклянный блик 1px */
 [data-surface='glass'] .bg-dark-card {
-  background-color: rgba(var(--card-rgb), 0.56);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 24px -10px rgba(0, 0, 0, 0.35);
+  background-color: rgb(var(--card-rgb) / 0.68);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 20px -10px rgba(0, 0, 0, 0.35);
 }
 
 [data-theme='light'][data-surface='glass'] .bg-dark-card {
-  background-color: rgba(var(--card-rgb), 0.72);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 8px 24px -10px rgba(15, 23, 42, 0.1);
+  background-color: rgb(var(--card-rgb) / 0.8);
+  border-color: rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 8px 24px -10px rgba(15, 23, 42, 0.08);
 }
 
 [data-surface='glass'] .bg-dark-surface {
-  background-color: rgba(var(--surface-rgb), 0.52);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background-color: rgb(var(--surface-rgb) / 0.62);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 
 [data-theme='light'][data-surface='glass'] .bg-dark-surface {
-  background-color: rgba(var(--surface-rgb), 0.7);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  background-color: rgb(var(--surface-rgb) / 0.72);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+/* Blur оставляем только на фиксированных/всплывающих окнах (нет лагов при скролле) */
+[data-surface='glass'] [role='dialog'].bg-dark-card,
+[data-surface='glass'] .fixed.bg-dark-card {
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 [data-surface='glass'] .bg-brand {
   background: linear-gradient(
     135deg,
-    rgba(var(--brand-rgb), 0.88) 0%,
-    rgba(var(--brand-hover-rgb), 0.78) 100%
+    rgb(var(--brand-rgb) / 0.92) 0%,
+    rgb(var(--brand-hover-rgb) / 0.84) 100%
   );
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 20px -6px rgba(var(--brand-rgb), 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 6px 18px -5px rgb(var(--brand-rgb) / 0.38);
 }
 
 [data-surface='glass'] .bg-brand:hover {
   background: linear-gradient(
     135deg,
-    rgba(var(--brand-rgb), 0.96) 0%,
-    rgba(var(--brand-hover-rgb), 0.88) 100%
+    rgb(var(--brand-rgb) / 1) 0%,
+    rgb(var(--brand-hover-rgb) / 0.92) 100%
   );
-}
-
-/* Оптимизация blur для слабых мобильных устройств */
-@media (max-width: 767px) {
-  [data-surface='glass'] .bg-dark-card {
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-  }
-  [data-surface='glass'] .bg-dark-surface {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
 }
 
 @keyframes toastSlideIn {

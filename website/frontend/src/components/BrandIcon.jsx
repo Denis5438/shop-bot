@@ -46,13 +46,15 @@ export default function BrandIcon({
     borderColor: isCompact ? 'transparent' : `${brand.color}38`,
   };
 
+  const isLightMonochrome = brand.color === '#E2E8F0' || brand.color === '#F8FAFC';
+
   if (brand.src && !imgError) {
     return (
       <span
         style={boxStyle}
         className={`inline-flex shrink-0 items-center justify-center overflow-hidden ${
           isCompact ? 'rounded-sm' : `${roundedClass} border p-2`
-        } ${className}`}
+        } ${isLightMonochrome ? 'brand-icon-light-safe' : ''} ${className}`}
       >
         <img
           src={brand.src}

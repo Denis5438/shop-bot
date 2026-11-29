@@ -48,7 +48,7 @@ export default function ThemeSettings() {
         <div
           role="dialog"
           aria-label="Настройки внешнего вида"
-          className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-[4.25rem] sm:top-full sm:mt-2 z-[60] sm:w-[320px] rounded-2xl bg-dark-card border border-dark-border shadow-2xl shadow-black/60 p-4 space-y-4"
+          className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-[4.25rem] sm:top-full sm:mt-2 z-[60] sm:w-[356px] rounded-2xl bg-dark-card border border-dark-border shadow-2xl shadow-black/60 p-4 space-y-4"
         >
           {/* Заголовок */}
           <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-dark-border/80">
@@ -159,7 +159,7 @@ export default function ThemeSettings() {
                     >
                       {active && <Check className="h-3.5 w-3.5 stroke-[3]" />}
                     </span>
-                    <span className="text-[9px] font-medium text-slate-300 truncate max-w-full">
+                    <span className="text-[10px] font-medium text-slate-300 whitespace-nowrap">
                       {item.label}
                     </span>
                   </button>
