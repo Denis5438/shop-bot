@@ -10,19 +10,19 @@ module.exports = {
     extend: {
       colors: {
         dark: {
-          bg: '#0A0D14',
-          card: '#121624',
-          cardHover: '#181E30',
-          surface: '#1A2035',
-          border: '#222A42',
-          borderHighlight: '#323E60',
-          input: '#0E121E',
+          bg: 'rgb(var(--bg-rgb) / <alpha-value>)',
+          card: 'rgb(var(--card-rgb) / <alpha-value>)',
+          cardHover: 'rgb(var(--card-hover-rgb) / <alpha-value>)',
+          surface: 'rgb(var(--surface-rgb) / <alpha-value>)',
+          border: 'rgb(var(--border-rgb) / <alpha-value>)',
+          borderHighlight: 'rgb(var(--border-highlight-rgb) / <alpha-value>)',
+          input: 'rgb(var(--input-rgb) / <alpha-value>)',
         },
         brand: {
-          DEFAULT: '#D95B26',
-          hover: '#C24E1E',
-          glow: 'rgba(217, 91, 38, 0.16)',
-          muted: '#8A3B22',
+          DEFAULT: 'rgb(var(--brand-rgb) / <alpha-value>)',
+          hover: 'rgb(var(--brand-hover-rgb) / <alpha-value>)',
+          glow: 'rgba(var(--brand-rgb), 0.16)',
+          muted: 'rgb(var(--brand-muted-rgb) / <alpha-value>)',
         },
         status: {
           success: '#10B981',

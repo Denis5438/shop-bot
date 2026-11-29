@@ -6,6 +6,7 @@ import { ShoppingBag, User, LogOut, Shield, Plus, Menu, X, Zap, Send } from 'luc
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import NotificationBell from './NotificationBell';
+import ThemeSettings from './ThemeSettings';
 
 export default function Header() {
   const { user, isAuthenticated, isAdmin, isSupport, isModerator, logout } = useAuth();
@@ -17,14 +18,14 @@ export default function Header() {
       <div className="pointer-events-none absolute inset-0 -z-10 bg-dark-bg/85 backdrop-blur-md border-b border-dark-border" />
       <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-3 sm:px-6 lg:px-8">
         {/* Логотип и навигация */}
-        <div className="flex items-center gap-4 sm:gap-8 min-w-0">
+        <div className="flex items-center gap-3 sm:gap-8 min-w-0">
           <Link href="/" className="flex items-center gap-2 sm:gap-2.5 font-bold text-base sm:text-xl text-white tracking-wide shrink-0">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-brand to-orange-500/80 text-white shadow-sm shadow-black/20">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-white shadow-sm shadow-black/20">
               <Zap className="h-5 w-5 fill-current" />
             </span>
             <span className="bg-gradient-to-r from-white via-slate-100 to-slate-400 bg-clip-text text-transparent">
-              <span className="inline min-[430px]:hidden">TIG</span>
-              <span className="hidden min-[430px]:inline">TIG MARKET</span>
+              <span className="inline min-[480px]:hidden">TIG</span>
+              <span className="hidden min-[480px]:inline">TIG MARKET</span>
             </span>
           </Link>
 
@@ -125,6 +126,8 @@ export default function Header() {
               <span className="sm:hidden">Войти</span>
             </Link>
           )}
+
+          <ThemeSettings />
 
           <button
             type="button"
