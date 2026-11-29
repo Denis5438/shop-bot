@@ -85,8 +85,8 @@ export default function CartDrawer() {
         className="absolute inset-0 bg-black/75 backdrop-blur-sm transition-opacity"
       />
 
-      <div className="fixed inset-y-0 right-0 flex max-w-full pl-8">
-        <div className="w-screen max-w-md border-l border-dark-border bg-dark-bg p-6 shadow-2xl flex flex-col justify-between">
+      <div className="fixed inset-y-0 right-0 flex max-w-full pl-4 sm:pl-8">
+        <div className="w-screen max-w-md h-[100dvh] border-l border-dark-border bg-dark-bg p-4 sm:p-6 shadow-2xl flex flex-col justify-between">
           {/* Верхняя строка */}
           <div className="flex flex-col min-h-0 flex-1">
             <div className="flex items-center justify-between pb-4 border-b border-dark-border">
@@ -303,7 +303,7 @@ export default function CartDrawer() {
                   <Link
                     href="/topup"
                     onClick={closeCart}
-                    className="flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-amber-500 text-black font-semibold text-xs hover:bg-amber-400 transition-all"
+                    className="flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-brand text-white font-semibold text-xs hover:bg-brand-hover transition-all"
                   >
                     <span>Пополнить баланс</span>
                     <ArrowRight className="h-3.5 w-3.5" />

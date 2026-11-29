@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import {
   Bell,
@@ -94,6 +95,23 @@ export default function NotificationBell() {
   const [previewImage, setPreviewImage] = useState(null);
 
   const isFetchingRef = useRef(false);
+  const bellRef = useRef(null);
+
+  // Закрытие при клике снаружи
+  useEffect(() => {
+    if (!open) return;
+    const handleClickOutside = (e) => {
+      if (bellRef.current && !bellRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('touchstart', handleClickOutside, { passive: true });
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+    };
+  }, [open]);
 
   const fetchNotifications = useCallback(async (isSilent = true) => {
     if (isFetchingRef.current) return;
@@ -211,25 +229,30 @@ export default function NotificationBell() {
 
   return (
     <>
-      {/* Кнопка-колокольчик в нижнем левом углу */}
-      <button
-        type="button"
-        onClick={() => setOpen((prev) => !prev)}
-        aria-label="Уведомления"
-        className="fixed bottom-5 left-5 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-dark-card border border-dark-border text-slate-200 shadow-2xl shadow-black/70 hover:border-brand/60 hover:text-white hover:scale-105 active:scale-95 transition-all"
-      >
-        {open ? <X className="h-6 w-6" /> : <Bell className="h-6 w-6" />}
-        {!open && effectiveUnreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 flex min-w-[20px] h-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-extrabold text-white ring-2 ring-dark-bg tabular-nums shadow-md">
-            {effectiveUnreadCount > 9 ? '9+' : effectiveUnreadCount}
-          </span>
-        )}
-      </button>
+      <div ref={bellRef} className="relative">
+        {/* Компактная кнопка колокольчика в шапке */}
+        <button
+          type="button"
+          onClick={() => setOpen((prev) => !prev)}
+          aria-label="Уведомления"
+          className="relative flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-dark-card border border-dark-border text-slate-200 hover:border-brand/50 hover:text-white transition-all"
+        >
+          {open ? (
+            <X className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+          ) : (
+            <Bell className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+          )}
+          {!open && effectiveUnreadCount > 0 && (
+            <span className="absolute -top-1.5 -right-1.5 flex min-w-[20px] h-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[11px] font-bold text-white shadow-md tabular-nums ring-2 ring-dark-bg">
+              {effectiveUnreadCount > 9 ? '9+' : effectiveUnreadCount}
+            </span>
+          )}
+        </button>
 
-      {/* Всплывающее окно уведомлений */}
-      {open && (
-        <div className="fixed bottom-[84px] left-4 sm:left-5 z-50 flex w-[calc(100vw-2rem)] sm:w-[390px] max-h-[min(580px,calc(100vh-7rem))] flex-col overflow-hidden rounded-3xl bg-dark-card border border-dark-border shadow-2xl shadow-black/80">
-          {/* Шапка окна */}
+        {/* Всплывающее окно уведомлений */}
+        {open && (
+          <div className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-[4.25rem] sm:top-full sm:mt-2 sm:w-[390px] max-h-[min(75dvh,520px)] z-50 flex flex-col overflow-hidden rounded-3xl bg-dark-card border border-dark-border shadow-2xl shadow-black/80">
+            {/* Шапка окна */}
           <div className="flex items-center justify-between gap-2 bg-dark-surface/90 border-b border-dark-border px-4 py-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand/20 text-brand">
@@ -399,29 +422,33 @@ export default function NotificationBell() {
           </div>
         </div>
       )}
+      </div>
 
       {/* Модальное увеличение фото */}
-      {previewImage && (
-        <div
-          className="fixed inset-0 z-[120] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
-          onClick={() => setPreviewImage(null)}
-        >
-          <button
-            type="button"
+      {previewImage &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[120] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
             onClick={() => setPreviewImage(null)}
-            className="absolute top-4 right-4 rounded-full bg-dark-card border border-dark-border p-2 text-white hover:bg-dark-surface"
-            aria-label="Закрыть фото"
           >
-            <X className="h-5 w-5" />
-          </button>
-          <img
-            src={previewImage}
-            alt="Увеличенное изображение"
-            className="max-h-[88vh] max-w-[92vw] rounded-2xl object-contain shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          />
-        </div>
-      )}
+            <button
+              type="button"
+              onClick={() => setPreviewImage(null)}
+              className="absolute top-4 right-4 rounded-full bg-dark-card border border-dark-border p-2 text-white hover:bg-dark-surface"
+              aria-label="Закрыть фото"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            <img
+              src={previewImage}
+              alt="Увеличенное изображение"
+              className="max-h-[88vh] max-w-[92vw] rounded-2xl object-contain shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            />
+          </div>,
+          document.body
+        )}
     </>
   );
 }

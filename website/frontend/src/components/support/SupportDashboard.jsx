@@ -646,18 +646,18 @@ export default function SupportDashboard({ mode = 'standalone' }) {
     <div className="space-y-5">
       {/* Верхняя панель вкладок + статус смены */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-dark-card border border-dark-border p-1.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 sm:flex-wrap no-scrollbar rounded-2xl bg-dark-card border border-dark-border p-1.5">
           <button
             type="button"
             onClick={() => setMainTab('tickets')}
-            className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
-              mainTab === 'tickets' ? 'bg-brand text-white' : 'text-slate-300 hover:text-white'
+            className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
+              mainTab === 'tickets' ? 'bg-brand/15 border border-brand/50 text-orange-100 shadow-sm' : 'text-slate-300 hover:text-white'
             }`}
           >
             <Headphones className="h-3.5 w-3.5" />
             <span>Тикеты</span>
             {(counts.waiting || 0) + (isModerator ? counts.escalated || 0 : 0) > 0 && (
-              <span className="rounded-full bg-black/25 px-1.5 py-0.5 text-[10px] font-bold tabular-nums">
+              <span className="rounded-full bg-brand/30 text-orange-200 px-1.5 py-0.5 text-[10px] font-bold tabular-nums">
                 {(counts.waiting || 0) + (isModerator ? counts.escalated || 0 : 0)}
               </span>
             )}
@@ -667,8 +667,8 @@ export default function SupportDashboard({ mode = 'standalone' }) {
             <button
               type="button"
               onClick={() => setMainTab('team')}
-              className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
-                mainTab === 'team' ? 'bg-brand text-white' : 'text-slate-300 hover:text-white'
+              className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
+                mainTab === 'team' ? 'bg-brand/15 border border-brand/50 text-orange-100 shadow-sm' : 'text-slate-300 hover:text-white'
               }`}
             >
               <Users className="h-3.5 w-3.5" />
@@ -680,8 +680,8 @@ export default function SupportDashboard({ mode = 'standalone' }) {
             <button
               type="button"
               onClick={() => setMainTab('settings')}
-              className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
-                mainTab === 'settings' ? 'bg-brand text-white' : 'text-slate-300 hover:text-white'
+              className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
+                mainTab === 'settings' ? 'bg-brand/15 border border-brand/50 text-orange-100 shadow-sm' : 'text-slate-300 hover:text-white'
               }`}
             >
               <Settings className="h-3.5 w-3.5" />
@@ -715,7 +715,7 @@ export default function SupportDashboard({ mode = 'standalone' }) {
       {mainTab === 'tickets' && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 sm:flex-wrap no-scrollbar">
               {queueTabs.map((qt) => (
                 <button
                   key={qt.id}
@@ -724,9 +724,9 @@ export default function SupportDashboard({ mode = 'standalone' }) {
                     setQueueTab(qt.id);
                     setQueuePage(1);
                   }}
-                  className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all ${
                     queueTab === qt.id
-                      ? 'bg-brand/15 border-brand text-white'
+                      ? 'bg-brand/15 border-brand/50 text-orange-100 shadow-sm'
                       : 'bg-dark-card border-dark-border text-slate-300 hover:border-slate-500'
                   }`}
                 >
@@ -1033,7 +1033,7 @@ export default function SupportDashboard({ mode = 'standalone' }) {
                             className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed whitespace-pre-wrap break-words ${
                               isBuyer
                                 ? 'bg-dark-surface border border-dark-border text-slate-100 rounded-bl-sm'
-                                : 'bg-brand text-white rounded-br-sm'
+                                : 'bg-brand/25 border border-brand/40 text-white rounded-br-sm'
                             }`}
                           >
                             {mediaSrc && (
@@ -1247,7 +1247,7 @@ export default function SupportDashboard({ mode = 'standalone' }) {
                         type="button"
                         onClick={() => setStatsPeriod(p.id)}
                         className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
-                          statsPeriod === p.id ? 'bg-brand text-white' : 'text-slate-400 hover:text-white'
+                          statsPeriod === p.id ? 'bg-brand/15 border border-brand/50 text-orange-100 shadow-sm' : 'text-slate-400 hover:text-white'
                         }`}
                       >
                         {p.label}
@@ -1337,7 +1337,7 @@ export default function SupportDashboard({ mode = 'standalone' }) {
                       onClick={() => setAssignRoleTarget(opt.id)}
                       className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all ${
                         assignRoleTarget === opt.id
-                          ? 'bg-brand border-brand text-white'
+                          ? 'bg-brand/15 border-brand/50 text-orange-100 shadow-sm'
                           : 'bg-dark-surface border-dark-border text-slate-300 hover:border-slate-500'
                       }`}
                     >

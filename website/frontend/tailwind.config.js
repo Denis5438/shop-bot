@@ -19,9 +19,9 @@ module.exports = {
           input: '#0E121E',
         },
         brand: {
-          DEFAULT: '#FF5722',
-          hover: '#F4511E',
-          glow: 'rgba(255, 87, 34, 0.25)',
+          DEFAULT: '#D95B26',
+          hover: '#C24E1E',
+          glow: 'rgba(217, 91, 38, 0.16)',
           muted: '#8A3B22',
         },
         status: {

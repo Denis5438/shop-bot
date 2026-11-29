@@ -52,7 +52,7 @@ const ROLE_BADGES = {
 };
 
 const ROLE_ASSIGN_OPTIONS = [
-  { id: 'user', label: '👤 User', activeCls: 'bg-brand border-brand text-white' },
+  { id: 'user', label: '👤 User', activeCls: 'bg-brand/15 border border-brand/50 text-orange-100' },
   { id: 'support', label: '🎧 Саппорт', activeCls: 'bg-emerald-600 border-emerald-500 text-white' },
   { id: 'moderator', label: '🛡 Модератор', activeCls: 'bg-purple-600 border-purple-500 text-white' },
   { id: 'admin', label: '🔧 Admin', activeCls: 'bg-sky-500 border-sky-500 text-white' },
@@ -246,7 +246,7 @@ export default function AdminUsers() {
                 setPage(1);
               }}
               className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-all ${
-                filter === f.id ? 'bg-brand text-white' : 'text-slate-400 hover:text-white'
+                filter === f.id ? 'bg-brand/15 border border-brand/50 text-orange-100 shadow-sm' : 'text-slate-400 hover:text-white'
               }`}
             >
               {f.label}
@@ -444,8 +444,8 @@ export default function AdminUsers() {
                     onClick={() => setBalMode(m.id)}
                     className={`rounded-xl px-3 py-1.5 font-semibold border transition-all ${
                       balMode === m.id
-                        ? 'bg-brand border-brand text-white'
-                        : 'bg-dark-card border-dark-border text-slate-300'
+                        ? 'bg-brand/15 border-brand/50 text-orange-100 shadow-sm'
+                        : 'bg-dark-card border-dark-border text-slate-300 hover:text-white'
                     }`}
                   >
                     {m.label}

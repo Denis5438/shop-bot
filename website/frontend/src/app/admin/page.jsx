@@ -114,7 +114,7 @@ export default function AdminDashboardPage() {
                 onClick={() => handleNavigate(id)}
                 className={`flex shrink-0 items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition-all ${
                   active
-                    ? 'bg-brand text-white shadow-md shadow-brand/25'
+                    ? 'bg-brand/15 border border-brand/50 text-orange-100 shadow-sm'
                     : 'bg-dark-card lg:bg-transparent border border-dark-border lg:border-transparent text-slate-300 hover:bg-dark-surface hover:text-white'
                 }`}
               >
@@ -125,7 +125,7 @@ export default function AdminDashboardPage() {
                 {badgeCount > 0 && (
                   <span
                     className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
-                      active ? 'bg-white/20 text-white' : 'bg-amber-500/20 text-amber-300'
+                      active ? 'bg-brand/30 text-orange-200' : 'bg-amber-500/20 text-amber-300'
                     }`}
                   >
                     {badgeCount}

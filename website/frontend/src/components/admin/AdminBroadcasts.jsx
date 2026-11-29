@@ -373,7 +373,7 @@ export default function AdminBroadcasts() {
                       onClick={() => setForm((prev) => ({ ...prev, type: id }))}
                       className={`flex items-center justify-center gap-1.5 rounded-xl border py-2.5 px-2 text-xs font-bold transition-all ${
                         active
-                          ? 'bg-brand text-white border-brand shadow-sm shadow-brand/25'
+                          ? 'bg-brand/15 border-brand/50 text-orange-100 shadow-sm font-semibold'
                           : 'bg-dark-surface/60 border-dark-border text-slate-300 hover:border-slate-500 hover:text-white'
                       }`}
                     >

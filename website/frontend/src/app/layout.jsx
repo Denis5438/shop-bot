@@ -3,10 +3,15 @@ import Header from '../components/Header';
 import Footer from '../components/Footer';
 import CartDrawer from '../components/CartDrawer';
 import SupportWidget from '../components/SupportWidget';
-import NotificationBell from '../components/NotificationBell';
 import { AuthProvider } from '../context/AuthContext';
 import { CartProvider } from '../context/CartContext';
 import { ToastProvider } from '../context/ToastContext';
+
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+};
 
 export const metadata = {
   title: 'TIG MARKET — Цифровые товары, аккаунты и ключи',
@@ -25,7 +30,6 @@ export default function RootLayout({ children }) {
               <CartDrawer />
               <Footer />
               <SupportWidget />
-              <NotificationBell />
             </CartProvider>
           </AuthProvider>
         </ToastProvider>

@@ -631,7 +631,7 @@ function StorefrontContent() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <div className="mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-5 sm:space-y-6 min-w-0">
       {/* Баннеры технического обслуживания */}
       {webMaintenanceMode && !isAdmin && (
         <div className="flex items-start sm:items-center gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs sm:text-sm text-amber-200 shadow-lg">
@@ -718,9 +718,9 @@ function StorefrontContent() {
       )}
 
       {/* 2. Панель полезных фильтров (общая для главного экрана, гибридного поиска и группы) */}
-      <div className="space-y-3 rounded-2xl bg-dark-card/70 border border-dark-border p-3.5 sm:p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
+      <div className="space-y-3 rounded-2xl bg-dark-card/70 border border-dark-border p-3 sm:p-4 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
             {/* Внутри группы также показываем быстрый поиск по тарифам */}
             {isGroupDetailView && (
               <div className="relative w-full sm:w-56">
@@ -750,7 +750,7 @@ function StorefrontContent() {
                 setInStockOnly((v) => !v);
                 setCurrentPage(1);
               }}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold border transition-all ${
+              className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 sm:px-3 py-1.5 text-xs font-semibold border transition-all ${
                 inStockOnly
                   ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
                   : 'bg-dark-surface border-dark-border text-slate-300 hover:text-white hover:border-slate-600'
@@ -766,7 +766,7 @@ function StorefrontContent() {
                 setInstantOnly((v) => !v);
                 setCurrentPage(1);
               }}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold border transition-all ${
+              className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 sm:px-3 py-1.5 text-xs font-semibold border transition-all ${
                 instantOnly
                   ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
                   : 'bg-dark-surface border-dark-border text-slate-300 hover:text-white hover:border-slate-600'
@@ -782,7 +782,7 @@ function StorefrontContent() {
                 setFlashOnly((v) => !v);
                 setCurrentPage(1);
               }}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold border transition-all ${
+              className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 sm:px-3 py-1.5 text-xs font-semibold border transition-all ${
                 flashOnly
                   ? 'bg-rose-500/15 border-rose-500/40 text-rose-300'
                   : 'bg-dark-surface border-dark-border text-slate-300 hover:text-white hover:border-slate-600'
@@ -793,8 +793,8 @@ function StorefrontContent() {
             </button>
 
             {/* Бюджет от / до $ */}
-            <div className="flex items-center gap-1.5 rounded-xl bg-dark-surface border border-dark-border px-2.5 py-1 text-xs">
-              <span className="text-slate-400 text-[11px]">Бюджет $:</span>
+            <div className="flex items-center gap-1.5 rounded-xl bg-dark-surface border border-dark-border px-2.5 py-1 text-xs min-w-0">
+              <span className="text-slate-400 text-[11px] shrink-0">Бюджет $:</span>
               <input
                 type="number"
                 min="0"
@@ -802,9 +802,9 @@ function StorefrontContent() {
                 value={minPriceInput}
                 onChange={(e) => setMinPriceInput(e.target.value)}
                 placeholder="от"
-                className="w-14 bg-transparent text-white placeholder-slate-500 focus:outline-none font-mono tabular-nums text-xs"
+                className="w-12 sm:w-14 bg-transparent text-white placeholder-slate-500 focus:outline-none font-mono tabular-nums text-xs"
               />
-              <span className="text-slate-600">—</span>
+              <span className="text-slate-600 shrink-0">—</span>
               <input
                 type="number"
                 min="0"
@@ -812,7 +812,7 @@ function StorefrontContent() {
                 value={maxPriceInput}
                 onChange={(e) => setMaxPriceInput(e.target.value)}
                 placeholder="до"
-                className="w-14 bg-transparent text-white placeholder-slate-500 focus:outline-none font-mono tabular-nums text-xs"
+                className="w-12 sm:w-14 bg-transparent text-white placeholder-slate-500 focus:outline-none font-mono tabular-nums text-xs"
               />
             </div>
 
@@ -840,7 +840,7 @@ function StorefrontContent() {
           </div>
 
           {/* Сортировка и переключатель вида */}
-          <div className="flex items-center gap-2 ml-auto">
+          <div className="flex items-center gap-2 ml-auto shrink-0">
             {(isGroupDetailView || isHybridProductView) && (
               <div className="flex items-center rounded-xl bg-dark-surface border border-dark-border p-0.5">
                 <button
@@ -848,7 +848,7 @@ function StorefrontContent() {
                   onClick={() => setGroupViewMode('list')}
                   className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-all ${
                     groupViewMode === 'list'
-                      ? 'bg-brand text-white'
+                      ? 'bg-brand/15 border border-brand/50 text-orange-100 shadow-sm'
                       : 'text-slate-400 hover:text-white'
                   }`}
                   title="Список тарифов"
@@ -861,7 +861,7 @@ function StorefrontContent() {
                   onClick={() => setGroupViewMode('grid')}
                   className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-all ${
                     groupViewMode === 'grid'
-                      ? 'bg-brand text-white'
+                      ? 'bg-brand/15 border border-brand/50 text-orange-100 shadow-sm'
                       : 'text-slate-400 hover:text-white'
                   }`}
                   title="Карточки"
@@ -911,7 +911,7 @@ function StorefrontContent() {
       {isGroupedHomeView && (
         <div className="space-y-6">
           {/* Верхние кластеры */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 sm:flex-wrap no-scrollbar -mx-1 px-1">
             {CLUSTERS.map((cl) => {
               const count = clusterCounts[cl.id] || 0;
               if (cl.id !== 'all' && count === 0) return null;
@@ -921,16 +921,16 @@ function StorefrontContent() {
                   key={cl.id}
                   type="button"
                   onClick={() => setActiveCluster(cl.id)}
-                  className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition-all ${
+                  className={`flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition-all ${
                     active
-                      ? 'bg-brand text-white shadow-lg shadow-brand/25'
+                      ? 'bg-brand/15 border border-brand/50 text-orange-100 shadow-sm'
                       : 'bg-dark-card border border-dark-border text-slate-300 hover:text-white hover:border-slate-600'
                   }`}
                 >
                   <span>{cl.label}</span>
                   <span
                     className={`rounded-md px-1.5 py-0.5 text-[10px] tabular-nums ${
-                      active ? 'bg-white/20 text-white' : 'bg-dark-surface text-slate-400'
+                      active ? 'bg-brand/30 text-orange-200' : 'bg-dark-surface text-slate-400'
                     }`}
                   >
                     {count}
@@ -942,8 +942,8 @@ function StorefrontContent() {
 
           {/* Сетка карточек-групп */}
           {!categoriesLoaded ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
-              {Array.from({ length: 8 }).map((_, i) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3.5 sm:gap-4 lg:gap-5">
+              {Array.from({ length: 10 }).map((_, i) => (
                 <div key={i} className="h-56 rounded-2xl bg-dark-card border border-dark-border animate-pulse" />
               ))}
             </div>
@@ -964,7 +964,7 @@ function StorefrontContent() {
           ) : (
             <>
               {inStockGroups.length > 0 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3.5 sm:gap-4 lg:gap-5">
                   {inStockGroups.map((cat) => renderGroupCard(cat, false))}
                 </div>
               )}
@@ -986,7 +986,7 @@ function StorefrontContent() {
                   </button>
 
                   {showOutOfStockGroups && (
-                    <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                    <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3.5 sm:gap-4 lg:gap-5">
                       {outOfStockGroups.map((cat) => renderGroupCard(cat, true))}
                     </div>
                   )}
@@ -1010,7 +1010,7 @@ function StorefrontContent() {
           <button
             type="button"
             onClick={() => handleSelectCategory('all')}
-            className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2 text-xs font-bold text-white hover:bg-brand-hover"
+            className="inline-flex items-center gap-2 rounded-xl bg-brand/15 border border-brand/50 text-orange-100 px-4 py-2 text-xs font-bold hover:bg-brand/25"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Все сервисы</span>
@@ -1088,7 +1088,7 @@ function StorefrontContent() {
                       onClick={() => setSubFilter(sf.key)}
                       className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-all ${
                         active
-                          ? 'bg-brand text-white shadow-md shadow-brand/25'
+                          ? 'bg-brand/15 border border-brand/50 text-orange-100 shadow-sm'
                           : 'bg-dark-bg/80 border border-dark-border text-slate-300 hover:text-white hover:border-slate-500'
                       }`}
                     >
@@ -1125,7 +1125,7 @@ function StorefrontContent() {
                   setDebouncedMinPrice('');
                   setDebouncedMaxPrice('');
                 }}
-                className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2 text-xs font-bold text-white hover:bg-brand-hover"
+                className="inline-flex items-center gap-2 rounded-xl bg-brand/15 border border-brand/50 text-orange-100 px-4 py-2 text-xs font-bold hover:bg-brand/25"
               >
                 Сбросить фильтры группы
               </button>
@@ -1146,7 +1146,7 @@ function StorefrontContent() {
                     ))}
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3.5 sm:gap-4 lg:gap-5">
                     {groupInStockProducts.map((product) => (
                       <ProductCard
                         key={product.id}
@@ -1191,7 +1191,7 @@ function StorefrontContent() {
                           ))}
                         </div>
                       ) : (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3.5 sm:gap-4 lg:gap-5">
                           {groupOutOfStockProducts.map((product) => (
                             <ProductCard
                               key={product.id}
@@ -1266,8 +1266,8 @@ function StorefrontContent() {
 
           {/* Список / сетка найденных товаров */}
           {isLoading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
-              {Array.from({ length: 8 }).map((_, i) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3.5 sm:gap-4 lg:gap-5">
+              {Array.from({ length: 10 }).map((_, i) => (
                 <div key={i} className="h-64 rounded-2xl bg-dark-card border border-dark-border animate-pulse" />
               ))}
             </div>
@@ -1283,7 +1283,7 @@ function StorefrontContent() {
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2 text-xs font-bold text-white hover:bg-brand-hover"
+                className="inline-flex items-center gap-2 rounded-xl bg-brand/15 border border-brand/50 text-orange-100 px-4 py-2 text-xs font-bold hover:bg-brand/25"
               >
                 Вернуться к группам
               </button>
@@ -1303,7 +1303,7 @@ function StorefrontContent() {
                   ))}
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3.5 sm:gap-4 lg:gap-5">
                   {products.map((product) => (
                     <ProductCard
                       key={product.id}
@@ -1347,7 +1347,7 @@ function StorefrontContent() {
                         }}
                         className={`flex h-9 min-w-[36px] items-center justify-center rounded-xl px-2.5 text-xs font-bold tabular-nums transition-all ${
                           currentPage === item
-                            ? 'bg-brand text-white shadow-md shadow-brand/25'
+                            ? 'bg-brand/15 border border-brand/50 text-orange-100 shadow-sm font-bold'
                             : 'bg-dark-card border border-dark-border text-slate-300 hover:border-slate-500 hover:text-white'
                         }`}
                       >
@@ -1384,7 +1384,7 @@ function StorefrontContent() {
           onClick={() => setSelectedProduct(null)}
         >
           <div
-            className="relative w-full max-w-lg rounded-3xl bg-dark-card border border-dark-border p-6 shadow-2xl space-y-5"
+            className="relative w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-3xl bg-dark-card border border-dark-border p-4 sm:p-6 shadow-2xl space-y-4 sm:space-y-5"
             onClick={(e) => e.stopPropagation()}
           >
             <button

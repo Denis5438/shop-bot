@@ -76,12 +76,12 @@ export default function AdminRequests({ initialSubTab = 'topups', onUpdated }) {
 
       {/* Переключатели */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 rounded-2xl bg-dark-card border border-dark-border p-1.5 text-xs">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full rounded-2xl bg-dark-card border border-dark-border p-1.5 text-xs">
           <button
             type="button"
             onClick={() => setSubTab('topups')}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 font-semibold ${
-              subTab === 'topups' ? 'bg-brand text-white' : 'text-slate-400 hover:text-white'
+            className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 font-semibold transition-all ${
+              subTab === 'topups' ? 'bg-brand/15 border border-brand/50 text-orange-100 shadow-sm' : 'text-slate-400 hover:text-white'
             }`}
           >
             <Wallet className="h-3.5 w-3.5" />
@@ -90,8 +90,8 @@ export default function AdminRequests({ initialSubTab = 'topups', onUpdated }) {
           <button
             type="button"
             onClick={() => setSubTab('withdrawals')}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 font-semibold ${
-              subTab === 'withdrawals' ? 'bg-brand text-white' : 'text-slate-400 hover:text-white'
+            className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 font-semibold transition-all ${
+              subTab === 'withdrawals' ? 'bg-brand/15 border border-brand/50 text-orange-100 shadow-sm' : 'text-slate-400 hover:text-white'
             }`}
           >
             <ArrowUpRight className="h-3.5 w-3.5" />

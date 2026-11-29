@@ -141,7 +141,7 @@ export default function AdminOrders({ initialFilter = 'all', onUpdated }) {
                 setPage(1);
               }}
               className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-all ${
-                filter === t.id ? 'bg-brand text-white shadow-sm' : 'text-slate-400 hover:text-white'
+                filter === t.id ? 'bg-brand/15 border border-brand/50 text-orange-100 shadow-sm' : 'text-slate-400 hover:text-white'
               }`}
             >
               {t.label}

@@ -104,7 +104,7 @@ export default function OrdersPage() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+    <div className="mx-auto max-w-5xl px-3 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-5 sm:space-y-6 min-w-0">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-dark-border">
         <div>
           <h1 className="text-2xl font-bold text-white tracking-tight">Мои заказы</h1>
@@ -176,7 +176,7 @@ export default function OrdersPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-4 shrink-0">
+                  <div className="flex items-center justify-between sm:justify-end w-full sm:w-auto gap-4 shrink-0">
                     <div className="text-right">
                       <div className="font-mono font-bold text-white text-sm tabular-nums">
                         {Number(order.price || 0).toFixed(2)} USDT

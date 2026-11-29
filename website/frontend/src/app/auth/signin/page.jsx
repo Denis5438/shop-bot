@@ -139,7 +139,7 @@ export default function SignInPage() {
   };
 
   return (
-    <div className="flex min-h-[82vh] items-center justify-center px-4 py-12">
+    <div className="flex min-h-[82dvh] items-center justify-center px-3 sm:px-4 py-8 sm:py-12">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center space-y-3">
           <h1 className="text-2xl font-bold text-white tracking-tight">
@@ -172,7 +172,7 @@ export default function SignInPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl bg-dark-card border border-dark-border p-6 shadow-2xl space-y-6">
+        <div className="rounded-2xl bg-dark-card border border-dark-border p-5 sm:p-6 shadow-2xl space-y-6">
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 font-bold text-white text-base">
@@ -230,19 +230,19 @@ export default function SignInPage() {
                 Введи код из сообщения
               </div>
 
-              <div className="flex gap-2">
+              <div className="flex gap-2 min-w-0">
                 <input
                   type="text"
                   value={code}
                   onChange={handleCodeChange}
                   placeholder="123 456"
                   disabled={!sessionToken || isVerifying}
-                  className="flex-1 rounded-xl bg-dark-input border border-dark-border px-4 py-2.5 text-center font-mono text-base font-bold text-white tracking-widest placeholder-slate-600 focus:border-brand focus:outline-none disabled:opacity-40"
+                  className="flex-1 min-w-0 rounded-xl bg-dark-input border border-dark-border px-3 sm:px-4 py-2.5 text-center font-mono text-base font-bold text-white tracking-widest placeholder-slate-600 focus:border-brand focus:outline-none disabled:opacity-40"
                 />
                 <button
                   type="submit"
                   disabled={!sessionToken || code.replace(/\s+/g, '').length !== 6 || isVerifying}
-                  className="flex h-11 items-center justify-center rounded-xl bg-brand px-6 text-xs font-bold text-white shadow-md shadow-brand/20 hover:bg-brand-hover disabled:opacity-40 transition-all"
+                  className="flex h-11 shrink-0 items-center justify-center rounded-xl bg-brand px-4 sm:px-6 text-xs font-bold text-white shadow-md shadow-brand/20 hover:bg-brand-hover disabled:opacity-40 transition-all"
                 >
                   {isVerifying ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Войти'}
                 </button>

@@ -148,7 +148,7 @@ export default function AdminOverview({ onNavigate }) {
                 onClick={() => setPeriod(p.id)}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
                   period === p.id
-                    ? 'bg-brand text-white shadow-sm'
+                    ? 'bg-brand/15 border border-brand/50 text-orange-100 shadow-sm font-semibold'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >

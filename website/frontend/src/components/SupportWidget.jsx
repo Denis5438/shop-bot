@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import {
   Headphones,
@@ -367,7 +368,7 @@ export default function SupportWidget() {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label="Техподдержка TIG MARKET"
-        className="fixed bottom-5 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-brand text-white shadow-[0_0_24px_rgba(255,87,34,0.45)] hover:bg-brand-hover hover:scale-105 active:scale-95 transition-all border border-white/15"
+        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 sm:right-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-brand text-white shadow-lg shadow-black/40 hover:bg-brand-hover hover:scale-105 active:scale-95 transition-all border border-white/15"
       >
         {open ? <X className="h-6 w-6" /> : <Headphones className="h-6 w-6" />}
         {!open && badgeCount > 0 && (
@@ -379,7 +380,7 @@ export default function SupportWidget() {
 
       {/* Всплывающее окно чата */}
       {open && (
-        <div className="fixed bottom-[84px] right-4 sm:right-5 z-50 flex w-[calc(100vw-2rem)] sm:w-[400px] max-h-[min(600px,calc(100vh-7rem))] flex-col overflow-hidden rounded-3xl bg-dark-card border border-dark-border shadow-2xl shadow-black/70">
+        <div className="fixed bottom-[max(5rem,calc(env(safe-area-inset-bottom)+4.25rem))] left-3 right-3 sm:left-auto sm:right-5 ml-auto z-50 flex w-auto sm:w-[400px] max-w-[430px] max-h-[min(600px,calc(100dvh-6rem))] flex-col overflow-hidden rounded-3xl bg-dark-card border border-dark-border shadow-2xl shadow-black/70">
           {/* Шапка */}
           <div className="flex items-center justify-between gap-2 bg-dark-surface/90 border-b border-dark-border px-4 py-3">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -477,8 +478,8 @@ export default function SupportWidget() {
                     onClick={() => setView('list')}
                     className={`flex-1 rounded-xl py-1.5 text-xs font-semibold transition-all ${
                       view === 'list'
-                        ? 'bg-brand text-white'
-                        : 'bg-dark-surface text-slate-300 hover:text-white'
+                        ? 'bg-brand/15 border border-brand/50 text-orange-100 shadow-sm'
+                        : 'bg-dark-surface border border-transparent text-slate-300 hover:text-white'
                     }`}
                   >
                     Мои обращения ({tickets.length})
@@ -488,8 +489,8 @@ export default function SupportWidget() {
                     onClick={() => setView('new')}
                     className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl py-1.5 text-xs font-semibold transition-all ${
                       view === 'new'
-                        ? 'bg-brand text-white'
-                        : 'bg-dark-surface text-slate-300 hover:text-white'
+                        ? 'bg-brand/15 border border-brand/50 text-orange-100 shadow-sm'
+                        : 'bg-dark-surface border border-transparent text-slate-300 hover:text-white'
                     }`}
                   >
                     <Plus className="h-3.5 w-3.5" />
@@ -879,27 +880,30 @@ export default function SupportWidget() {
       )}
 
       {/* Модальное увеличение фото */}
-      {lightboxUrl && (
-        <div
-          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
-          onClick={() => setLightboxUrl(null)}
-        >
-          <button
-            type="button"
+      {lightboxUrl &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[120] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
             onClick={() => setLightboxUrl(null)}
-            className="absolute top-4 right-4 rounded-full bg-dark-card border border-dark-border p-2 text-white hover:bg-dark-surface"
-            aria-label="Закрыть фото"
           >
-            <X className="h-5 w-5" />
-          </button>
-          <img
-            src={lightboxUrl}
-            alt="Увеличенное изображение"
-            className="max-h-[88vh] max-w-[92vw] rounded-2xl object-contain shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          />
-        </div>
-      )}
+            <button
+              type="button"
+              onClick={() => setLightboxUrl(null)}
+              className="absolute top-4 right-4 rounded-full bg-dark-card border border-dark-border p-2 text-white hover:bg-dark-surface"
+              aria-label="Закрыть фото"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            <img
+              src={lightboxUrl}
+              alt="Увеличенное изображение"
+              className="max-h-[88vh] max-w-[92vw] rounded-2xl object-contain shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            />
+          </div>,
+          document.body
+        )}
     </>
   );
 }

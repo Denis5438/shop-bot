@@ -84,7 +84,7 @@ export default function ProductCard({
                 </span>
               )}
               {!product.flashSale?.enabled && product.officialDiscountPercent > 0 && (
-                <span className="shrink-0 whitespace-nowrap rounded-md bg-brand/15 border border-brand/30 px-1.5 py-0.5 text-[10px] font-bold text-brand">
+                <span className="shrink-0 whitespace-nowrap rounded-md bg-brand/15 border border-brand/30 px-1.5 py-0.5 text-[10px] font-bold text-orange-200">
                   -{product.officialDiscountPercent}%
                 </span>
               )}
@@ -133,27 +133,27 @@ export default function ProductCard({
         </div>
 
         {/* Правая часть: цена и кнопки */}
-        <div className="flex items-center justify-between md:justify-end gap-3 sm:gap-4 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-dark-border/50">
-          <div className="text-left md:text-right">
+        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between md:justify-end gap-2 sm:gap-4 shrink-0 pt-2.5 md:pt-0 border-t md:border-t-0 border-dark-border/50">
+          <div className="text-left md:text-right min-w-0">
             {officialPrice > effectivePrice && (
               <div className="text-[10px] text-slate-500 line-through font-mono tabular-nums whitespace-nowrap leading-tight">
                 {officialPrice.toFixed(2)} USDT
               </div>
             )}
-            <div className="text-base font-bold text-white font-mono tracking-tight tabular-nums whitespace-nowrap leading-none">
-              {effectivePrice.toFixed(2)} <span className="text-[11px] font-semibold text-slate-300">USDT</span>
+            <div className="text-sm sm:text-base font-bold text-white font-mono tracking-tight tabular-nums whitespace-nowrap leading-none">
+              {effectivePrice.toFixed(2)} <span className="text-[10px] sm:text-[11px] font-semibold text-slate-300">USDT</span>
             </div>
-            <div className="text-[11px] text-slate-400 font-mono tabular-nums whitespace-nowrap mt-0.5">
+            <div className="text-[10px] sm:text-[11px] text-slate-400 font-mono tabular-nums whitespace-nowrap mt-0.5">
               ≈ {priceRub.toLocaleString('ru-RU')} ₽
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={(e) => handleAdd(e, false)}
               disabled={!isAvailable || isLoading}
-              className={`flex h-9 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl px-3 text-xs font-semibold border transition-all ${
+              className={`flex h-9 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl px-2.5 sm:px-3 text-xs font-semibold border transition-all ${
                 isAvailable
                   ? 'bg-dark-surface border-dark-border text-slate-200 hover:border-brand/50 hover:text-white active:scale-95'
                   : 'bg-dark-surface border-dark-border text-slate-500 cursor-not-allowed'
@@ -168,7 +168,7 @@ export default function ProductCard({
               type="button"
               onClick={(e) => handleAdd(e, true)}
               disabled={!isAvailable || isLoading}
-              className={`flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-semibold transition-all ${
+              className={`flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 sm:px-3.5 text-xs font-semibold transition-all ${
                 isAvailable
                   ? 'bg-brand text-white shadow-md shadow-brand/20 hover:bg-brand-hover active:scale-95'
                   : 'bg-dark-surface border border-dark-border text-slate-500 cursor-not-allowed'
@@ -209,7 +209,7 @@ export default function ProductCard({
               -{product.flashSale.discountPercent}%
             </span>
           ) : product.officialDiscountPercent > 0 ? (
-            <span className="shrink-0 whitespace-nowrap rounded-lg bg-brand/15 border border-brand/30 px-2 py-0.5 text-[11px] font-bold text-brand">
+            <span className="shrink-0 whitespace-nowrap rounded-lg bg-brand/15 border border-brand/30 px-2 py-0.5 text-[11px] font-bold text-orange-200">
               -{product.officialDiscountPercent}%
             </span>
           ) : null}
@@ -265,17 +265,17 @@ export default function ProductCard({
       </div>
 
       {/* Нижний блок: 1-строчная цена и компактная кнопка */}
-      <div className="mt-4 pt-3.5 border-t border-dark-border/60 flex items-end justify-between gap-2">
-        <div className="min-w-0">
+      <div className="mt-4 pt-3.5 border-t border-dark-border/60 flex items-end justify-between gap-2 min-w-0">
+        <div className="min-w-0 flex-1">
           {officialPrice > effectivePrice && (
             <div className="text-[11px] text-slate-500 line-through font-mono tabular-nums whitespace-nowrap leading-tight mb-0.5">
               {officialPrice.toFixed(2)} USDT
             </div>
           )}
-          <div className="text-[17px] font-bold text-white font-mono tracking-tight tabular-nums whitespace-nowrap leading-none">
-            {effectivePrice.toFixed(2)} <span className="text-xs font-semibold text-slate-300">USDT</span>
+          <div className="text-[15px] sm:text-[17px] font-bold text-white font-mono tracking-tight tabular-nums whitespace-nowrap leading-none truncate">
+            {effectivePrice.toFixed(2)} <span className="text-[11px] sm:text-xs font-semibold text-slate-300">USDT</span>
           </div>
-          <div className="text-[11px] text-slate-400 font-mono tabular-nums whitespace-nowrap mt-1">
+          <div className="text-[10px] sm:text-[11px] text-slate-400 font-mono tabular-nums whitespace-nowrap mt-1 truncate">
             ≈ {priceRub.toLocaleString('ru-RU')} ₽
           </div>
         </div>
@@ -284,7 +284,7 @@ export default function ProductCard({
           type="button"
           onClick={(e) => handleAdd(e, true)}
           disabled={!isAvailable || isLoading}
-          className={`flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-semibold transition-all ${
+          className={`flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 sm:px-3.5 text-xs font-semibold transition-all ${
             isAvailable
               ? 'bg-brand text-white shadow-md shadow-brand/20 hover:bg-brand-hover active:scale-95'
               : 'bg-dark-surface border border-dark-border text-slate-500 cursor-not-allowed'

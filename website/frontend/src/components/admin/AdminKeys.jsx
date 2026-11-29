@@ -329,7 +329,7 @@ export default function AdminKeys() {
                       setKeysPage(1);
                     }}
                     className={`rounded-lg px-3 py-1 font-semibold ${
-                      keysFilter === f.key ? 'bg-brand text-white' : 'text-slate-400 hover:text-white'
+                      keysFilter === f.key ? 'bg-brand/15 border border-brand/50 text-orange-100 shadow-sm' : 'text-slate-400 hover:text-white'
                     }`}
                   >
                     {f.label}

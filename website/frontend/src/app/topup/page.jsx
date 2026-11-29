@@ -501,7 +501,7 @@ export default function TopupPage() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <div className="mx-auto max-w-4xl px-3 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6 sm:space-y-8 min-w-0">
       {/* Шапка */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-dark-border">
         <div>
@@ -573,7 +573,7 @@ export default function TopupPage() {
               >
                 <div className="flex items-center justify-between mb-2.5">
                   <BrandIcon brandId="sbp" size={34} rounded="lg" />
-                  <span className="rounded-full bg-brand/15 text-brand text-[10px] font-bold px-2 py-0.5 border border-brand/30">
+                  <span className="rounded-full bg-brand/15 text-orange-200 text-[10px] font-bold px-2 py-0.5 border border-brand/30">
                     СБП Рубли
                   </span>
                 </div>
@@ -646,7 +646,7 @@ export default function TopupPage() {
 
           {/* ─── 1. Bybit UID ───────────────────────────────────────────── */}
           {activeChannel === 'bybit' && hasBybit && (
-            <div className="rounded-3xl bg-dark-card border border-dark-border p-6 sm:p-8 space-y-6">
+            <div className="rounded-3xl bg-dark-card border border-dark-border p-4 sm:p-6 lg:p-8 space-y-6">
               {!activeInvoice ? (
                 <form onSubmit={handleCreateBybitInvoice} className="space-y-5 max-w-md">
                   <div className="flex items-start gap-3">
@@ -671,7 +671,7 @@ export default function TopupPage() {
                           onClick={() => setBybitAmount(val)}
                           className={`rounded-xl px-3.5 py-1.5 text-xs font-mono font-bold transition-all ${
                             bybitAmount === val
-                              ? 'bg-brand text-white shadow-md shadow-brand/20'
+                              ? 'bg-brand/15 border border-brand/50 text-orange-100 shadow-sm'
                               : 'bg-dark-surface border border-dark-border text-slate-300 hover:text-white'
                           }`}
                         >
@@ -738,14 +738,14 @@ export default function TopupPage() {
                           <span className="text-[11px] uppercase font-semibold text-slate-400">
                             Точная сумма перевода (USDT):
                           </span>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-2xl font-bold font-mono text-brand select-all tabular-nums">
+                          <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 min-w-0">
+                            <span className="text-xl sm:text-2xl font-bold font-mono text-brand select-all tabular-nums break-all min-w-0">
                               {activeInvoice.exactAmount} USDT
                             </span>
                             <button
                               type="button"
                               onClick={() => copyText(String(activeInvoice.exactAmount), 'amount')}
-                              className="flex items-center gap-1 rounded-lg bg-dark-card border border-dark-border px-3 py-1.5 text-xs text-slate-200 hover:text-white"
+                              className="flex shrink-0 items-center gap-1 rounded-lg bg-dark-card border border-dark-border px-3 py-1.5 text-xs text-slate-200 hover:text-white"
                             >
                               <Copy className="h-3.5 w-3.5" />
                               <span>{bybitCopied === 'amount' ? 'Скопировано!' : 'Копировать'}</span>
@@ -760,14 +760,14 @@ export default function TopupPage() {
                           <span className="text-[11px] uppercase font-semibold text-slate-400">
                             UID Получателя (Bybit):
                           </span>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xl font-bold font-mono text-white select-all">
+                          <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 min-w-0">
+                            <span className="text-lg sm:text-xl font-bold font-mono text-white select-all break-all min-w-0">
                               {activeInvoice.adminUid}
                             </span>
                             <button
                               type="button"
                               onClick={() => copyText(activeInvoice.adminUid, 'uid')}
-                              className="flex items-center gap-1 rounded-lg bg-dark-card border border-dark-border px-3 py-1.5 text-xs text-slate-200 hover:text-white"
+                              className="flex shrink-0 items-center gap-1 rounded-lg bg-dark-card border border-dark-border px-3 py-1.5 text-xs text-slate-200 hover:text-white"
                             >
                               <Copy className="h-3.5 w-3.5" />
                               <span>{bybitCopied === 'uid' ? 'Скопировано!' : 'Копировать'}</span>
@@ -811,7 +811,7 @@ export default function TopupPage() {
 
           {/* ─── 2. Platega СБП ─────────────────────────────────────────── */}
           {activeChannel === 'sbp' && hasSbp && (
-            <div className="rounded-3xl bg-dark-card border border-dark-border p-6 sm:p-8 space-y-6">
+            <div className="rounded-3xl bg-dark-card border border-dark-border p-4 sm:p-6 lg:p-8 space-y-6">
               <form onSubmit={handleCreatePlatega} className="space-y-5 max-w-md">
                 <div className="flex items-start gap-3">
                   <BrandIcon brandId="sbp" size={40} />
@@ -865,7 +865,7 @@ export default function TopupPage() {
 
           {/* ─── 3. Криптовалюта ────────────────────────────────────────── */}
           {activeChannel === 'crypto' && hasCrypto && cryptoNetwork && (
-            <div className="rounded-3xl bg-dark-card border border-dark-border p-6 sm:p-8 space-y-6">
+            <div className="rounded-3xl bg-dark-card border border-dark-border p-4 sm:p-6 lg:p-8 space-y-6">
               <div className="space-y-4 max-w-lg">
                 <div className="flex items-start gap-3">
                   <BrandIcon brandId="usdt" size={40} />
@@ -886,7 +886,7 @@ export default function TopupPage() {
                       onClick={() => setCryptoNetwork(net.id)}
                       className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all ${
                         cryptoNetwork === net.id
-                          ? 'bg-brand text-white shadow-md shadow-brand/20'
+                          ? 'bg-brand/15 border border-brand/50 text-orange-100 shadow-sm'
                           : 'bg-dark-surface border border-dark-border text-slate-300 hover:text-white'
                       }`}
                     >
@@ -965,7 +965,7 @@ export default function TopupPage() {
 
           {/* ─── 4. Карта IDBank ────────────────────────────────────────── */}
           {activeChannel === 'idbank' && hasIdbank && (
-            <div className="rounded-3xl bg-dark-card border border-dark-border p-6 sm:p-8 space-y-6">
+            <div className="rounded-3xl bg-dark-card border border-dark-border p-4 sm:p-6 lg:p-8 space-y-6">
               {cardSuccess ? (
                 <div className="rounded-2xl bg-emerald-500/10 border border-emerald-500/30 p-8 text-center space-y-4 max-w-lg mx-auto">
                   <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
@@ -1022,14 +1022,14 @@ export default function TopupPage() {
                         <span className="text-[11px] uppercase font-semibold text-slate-400">
                           Номер карты IDBank:
                         </span>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xl font-bold font-mono text-white select-all tracking-wider">
+                        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 min-w-0">
+                          <span className="text-base sm:text-xl font-bold font-mono text-white select-all tracking-wider break-all min-w-0">
                             {cardDetails.cardNumber}
                           </span>
                           <button
                             type="button"
                             onClick={() => copyText(cardDetails.cardNumber, 'card')}
-                            className="flex items-center gap-1 rounded-lg bg-dark-card border border-dark-border px-3 py-1.5 text-xs text-slate-200 hover:text-white"
+                            className="flex shrink-0 items-center gap-1 rounded-lg bg-dark-card border border-dark-border px-3 py-1.5 text-xs text-slate-200 hover:text-white"
                           >
                             <Copy className="h-3.5 w-3.5" />
                             <span>{bybitCopied === 'card' ? 'Скопировано!' : 'Копировать'}</span>
@@ -1042,14 +1042,14 @@ export default function TopupPage() {
                         <span className="text-[11px] uppercase font-semibold text-slate-400">
                           Получатель перевода:
                         </span>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-sm font-bold font-mono text-slate-200 select-all">
+                        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 min-w-0">
+                          <span className="text-xs sm:text-sm font-bold font-mono text-slate-200 select-all break-all min-w-0">
                             {cardDetails.cardHolder}
                           </span>
                           <button
                             type="button"
                             onClick={() => copyText(cardDetails.cardHolder, 'holder')}
-                            className="flex items-center gap-1 rounded-lg bg-dark-card border border-dark-border px-3 py-1.5 text-xs text-slate-200 hover:text-white"
+                            className="flex shrink-0 items-center gap-1 rounded-lg bg-dark-card border border-dark-border px-3 py-1.5 text-xs text-slate-200 hover:text-white"
                           >
                             <Copy className="h-3.5 w-3.5" />
                             <span>{bybitCopied === 'holder' ? 'Скопировано!' : 'Копировать'}</span>
@@ -1102,7 +1102,7 @@ export default function TopupPage() {
                               onClick={() => setCardAmount(val)}
                               className={`rounded-xl px-3.5 py-1.5 text-xs font-mono font-bold transition-all ${
                                 cardAmount === val
-                                  ? 'bg-brand text-white shadow-md shadow-brand/20'
+                                  ? 'bg-brand/15 border border-brand/50 text-orange-100 shadow-sm'
                                   : 'bg-dark-surface border border-dark-border text-slate-300 hover:text-white'
                               }`}
                             >
