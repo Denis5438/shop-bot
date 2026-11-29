@@ -655,61 +655,106 @@ function StorefrontContent() {
         </div>
       )}
 
-      {/* 1. Hero баннер (показываем компактно на главном экране или скрываем лишнее в детальной группе) */}
+      {/* 1. Hero баннер (компактный и функциональный на всех разрешениях) */}
       {!isGroupDetailView && (
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-dark-card via-dark-surface to-dark-card border border-dark-border p-6 sm:p-8 shadow-2xl">
-          <div className="relative z-10 max-w-2xl space-y-3.5">
-            <div className="inline-flex items-center gap-2 rounded-full bg-brand/15 border border-brand/30 px-3 py-1 text-xs font-semibold text-brand">
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Автоматическая выдача за 1 секунду • Курс 1 USDT = {rubRate.toFixed(2)} ₽</span>
-            </div>
-
-            <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight">
-              Цифровые товары, подписки и ключи
-            </h1>
-
-            <p className="text-slate-400 text-sm sm:text-base leading-relaxed">
-              Мгновенная доставка лицензий и AI-подписок. Прямая оплата через Bybit UID (0%), СБП и криптовалюту без посредников.
-            </p>
-
-            {/* Поиск */}
-            <div className="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 max-w-xl">
-              <div className="relative flex-1">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
-                <input
-                  type="text"
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder={`Поиск по ${totalProducts || '285+'} товарам (ChatGPT, Claude, Spotify, API)...`}
-                  className="w-full rounded-2xl bg-dark-bg/90 border border-dark-border py-3 pl-10 pr-9 text-sm text-white placeholder-slate-500 focus:border-brand focus:outline-none shadow-inner"
-                />
-                {searchInput && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchInput('')}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
-                    aria-label="Очистить поиск"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                )}
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-dark-card via-dark-surface to-dark-card border border-dark-border p-4 sm:p-5 lg:p-6 shadow-xl">
+          <div className="relative z-10 lg:grid lg:grid-cols-[1fr_340px] xl:grid-cols-[1fr_400px] lg:items-center lg:gap-6">
+            {/* Левая колонка: плашка, заголовок, описание, поиск и переключатель */}
+            <div className="space-y-3 sm:space-y-3.5 min-w-0">
+              <div className="inline-flex max-w-full items-center gap-2 rounded-full bg-brand/10 border border-brand/30 px-3 py-1 text-[11px] sm:text-xs font-semibold text-orange-100">
+                <Sparkles className="h-3.5 w-3.5 text-brand shrink-0" />
+                <span className="truncate min-w-0">Автоматическая выдача за 1 секунду • Курс 1 USDT = {rubRate.toFixed(2)} ₽</span>
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setShowAllProducts((prev) => !prev);
-                  setCurrentPage(1);
-                }}
-                className={`inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-xs font-bold border transition-all whitespace-nowrap ${
-                  showAllProducts
-                    ? 'bg-brand border-brand text-white shadow-lg shadow-brand/25'
-                    : 'bg-dark-bg/80 border-dark-border text-slate-200 hover:border-brand/50 hover:text-white'
-                }`}
-              >
-                <Grid className="h-4 w-4" />
-                <span>{showAllProducts ? 'Показать сервисы' : `Все товары (${totalProducts})`}</span>
-              </button>
+              <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-white tracking-tight leading-tight">
+                Цифровые товары, подписки и ключи
+              </h1>
+
+              <p className="text-slate-400 text-xs sm:text-sm leading-relaxed max-w-xl">
+                Мгновенная доставка лицензий и AI-подписок. Прямая оплата через Bybit UID (0%), СБП и криптовалюту без посредников.
+              </p>
+
+              {/* Поиск */}
+              <div className="pt-0.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-2.5 max-w-xl">
+                <div className="relative flex-1 min-w-0">
+                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+                  <input
+                    type="text"
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
+                    placeholder={`Поиск по ${totalProducts || '285+'} товарам (ChatGPT, Claude, Spotify, API)...`}
+                    className="w-full rounded-2xl bg-dark-bg/90 border border-dark-border py-2.5 sm:py-3 pl-10 pr-9 text-xs sm:text-sm text-white placeholder-slate-500 focus:border-brand focus:outline-none shadow-inner"
+                  />
+                  {searchInput && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchInput('')}
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                      aria-label="Очистить поиск"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAllProducts((prev) => !prev);
+                    setCurrentPage(1);
+                  }}
+                  className={`inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2.5 sm:py-3 text-xs font-bold border transition-all whitespace-nowrap shrink-0 ${
+                    showAllProducts
+                      ? 'bg-brand/15 border border-brand/50 text-orange-100 shadow-sm'
+                      : 'bg-dark-bg/80 border-dark-border text-slate-200 hover:border-brand/50 hover:text-white'
+                  }`}
+                >
+                  <Grid className="h-4 w-4" />
+                  <span>{showAllProducts ? 'Показать сервисы' : `Все товары (${totalProducts})`}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Правая колонка на lg+: популярные сервисы и факты */}
+            <div className="hidden lg:block space-y-2.5 min-w-0">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-slate-400 px-0.5">
+                <span className="uppercase tracking-wider">Популярные сервисы</span>
+                <span className="text-slate-500">
+                  {inStockGroups.length} сервисов • {totalProducts} товаров
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                {inStockGroups.slice(0, 4).map((cat) => {
+                  const minPrice = cat.minPrice !== null && cat.minPrice !== undefined ? Number(cat.minPrice) : null;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => handleSelectCategory(cat.id)}
+                      className="flex items-center gap-2.5 rounded-2xl bg-dark-bg/75 border border-dark-border/80 p-2.5 text-left hover:border-brand/50 hover:bg-dark-bg transition-all min-w-0 group"
+                    >
+                      <BrandIcon size={28} name={cat.name} rounded="lg" />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-bold text-white truncate group-hover:text-brand transition-colors">
+                          {cat.name}
+                        </div>
+                        <div className="text-[10px] text-slate-400 font-mono tabular-nums truncate">
+                          {minPrice !== null ? `от ${minPrice.toFixed(2)} $` : 'в наличии'}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="rounded-xl bg-dark-bg/50 border border-dark-border/60 px-3 py-1.5 flex items-center justify-between text-[11px] text-slate-400">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                  <span>Bybit UID 0% • СБП • IDBank</span>
+                </span>
+                <span className="font-semibold text-slate-300">Автовыдача ⚡</span>
+              </div>
             </div>
           </div>
 

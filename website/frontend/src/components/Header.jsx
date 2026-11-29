@@ -86,7 +86,7 @@ export default function Header() {
             className="relative flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-dark-card border border-dark-border text-slate-200 hover:border-brand/50 hover:text-white transition-all"
             aria-label="Корзина"
           >
-            <ShoppingBag className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+            <ShoppingBag className="h-4 w-4 sm:h-5 sm:w-5" />
             {cart.totalCount > 0 && (
               <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold text-white shadow-md tabular-nums">
                 {cart.totalCount}

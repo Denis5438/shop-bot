@@ -238,9 +238,9 @@ export default function NotificationBell() {
           className="relative flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-dark-card border border-dark-border text-slate-200 hover:border-brand/50 hover:text-white transition-all"
         >
           {open ? (
-            <X className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+            <X className="h-4 w-4 sm:h-5 sm:w-5" />
           ) : (
-            <Bell className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+            <Bell className="h-4 w-4 sm:h-5 sm:w-5" />
           )}
           {!open && effectiveUnreadCount > 0 && (
             <span className="absolute -top-1.5 -right-1.5 flex min-w-[20px] h-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[11px] font-bold text-white shadow-md tabular-nums ring-2 ring-dark-bg">
